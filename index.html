@@ -1,0 +1,823 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Relay Relay</title>
+<meta name="description" content="Control your Cloudflare relay servers from any device.">
+<meta name="theme-color" content="#F2F4F7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0D1220" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Relay Relay">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#F2F4F7; --surface:#FFFFFF; --ink:#141B2E; --muted:#667089; --line:#E1E5EC;
+  --signal:#2E5BFF; --signal-soft:#E8EEFF; --ok:#12936A; --warn:#B87900; --bad:#D2405A;
+  --shadow:0 1px 0 rgba(20,27,46,.04);
+  --r-card:16px; --r-ctl:10px;
+  --font:"Instrument Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --paper:#0D1220; --surface:#151B2C; --ink:#E9EDF6; --muted:#8A93AA; --line:#242C42;
+    --signal:#7B93FF; --signal-soft:#1D2646; --ok:#3CC796; --warn:#E3A93A; --bad:#F06C84; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#0D1220; --surface:#151B2C; --ink:#E9EDF6; --muted:#8A93AA; --line:#242C42;
+  --signal:#7B93FF; --signal-soft:#1D2646; --ok:#3CC796; --warn:#E3A93A; --bad:#F06C84; color-scheme:dark;
+}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*,*::before,*::after{box-sizing:inherit}
+html{height:100%;-webkit-text-size-adjust:100%}
+body{margin:0;min-height:100%;background:var(--paper);color:var(--ink);font:15px/1.5 var(--font);-webkit-font-smoothing:antialiased}
+button,input,textarea,select{font:inherit;color:inherit}
+a{color:var(--signal)}
+.num{font-variant-numeric:tabular-nums}
+:focus-visible{outline:2px solid var(--signal);outline-offset:2px;border-radius:6px}
+
+/* shell */
+.shell{display:grid;grid-template-columns:1fr;min-height:100vh}
+.rail{display:none}
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;display:flex;align-items:center;gap:10px;padding:12px 16px;background:color-mix(in srgb,var(--paper) 88%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:var(--paper)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px;letter-spacing:-.01em;margin-right:auto}
+.brand svg{width:28px;height:28px}
+.server-pill{display:flex;align-items:center;gap:8px;max-width:58vw;padding:7px 12px;border:1px solid var(--line);border-radius:999px;background:var(--surface);cursor:pointer}
+.server-pill span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:500;font-size:14px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--muted);flex:none}
+.dot.ok{background:var(--ok)} .dot.bad{background:var(--bad)} .dot.warn{background:var(--warn)}
+.icon-btn{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:var(--surface);cursor:pointer}
+.icon-btn svg{width:18px;height:18px}
+main{padding:4px 16px 110px;max-width:980px;width:100%;margin:0 auto}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;display:grid;grid-template-columns:repeat(5,1fr);padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px));background:color-mix(in srgb,var(--surface) 92%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line)}
+.tab{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;border:0;background:none;color:var(--muted);font-size:11px;font-weight:500;cursor:pointer;border-radius:12px}
+.tab svg{width:22px;height:22px}
+.tab[aria-current="page"]{color:var(--signal)}
+@media (min-width:900px){
+  .shell{grid-template-columns:232px 1fr}
+  .rail{display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100vh;padding:22px 14px;border-right:1px solid var(--line);background:var(--surface)}
+  .rail .brand{margin:0 8px 22px}
+  .rail .tab{flex-direction:row;gap:12px;padding:10px 12px;font-size:14.5px;justify-content:flex-start}
+  .rail .tab[aria-current="page"]{background:var(--signal-soft)}
+  .rail .rail-foot{margin-top:auto;color:var(--muted);font-size:12.5px;padding:0 12px}
+  .tabs{display:none}
+  .top .brand{visibility:hidden}
+  main{padding:8px 32px 60px}
+}
+
+/* type */
+h1{font-size:28px;line-height:1.15;letter-spacing:-.02em;margin:12px 0 4px;font-weight:700}
+h2{font-size:16px;margin:0;font-weight:600;letter-spacing:-.005em}
+.sub{color:var(--muted);margin:0 0 18px;max-width:62ch}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+
+/* layout */
+.grid{display:grid;gap:14px}
+@media (min-width:720px){.grid.two{grid-template-columns:1.15fr 1fr}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card);box-shadow:var(--shadow);overflow:hidden}
+.card-head{display:flex;align-items:center;gap:10px;padding:16px 18px 6px}
+.card-head h2{margin-right:auto}
+.card-body{padding:8px 18px 18px}
+.rows{list-style:none;margin:0;padding:0}
+.row{display:flex;align-items:center;gap:12px;padding:12px 18px;border-top:1px solid var(--line);min-height:54px}
+.row:first-child{border-top:0}
+.row .grow{flex:1;min-width:0}
+.row .title{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .meta{color:var(--muted);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .acts{display:flex;gap:6px;flex:none}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:11px 18px;border-top:1px solid var(--line)}
+.kv:first-child{border-top:0}
+.kv span:first-child{color:var(--muted)}
+.empty{padding:22px 18px;color:var(--muted)}
+.empty b{color:var(--ink);font-weight:600}
+
+/* controls */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--surface);font-weight:600;font-size:14px;cursor:pointer;white-space:nowrap}
+.btn svg{width:17px;height:17px}
+.btn.primary{background:var(--signal);border-color:var(--signal);color:#fff}
+.btn.ghost{border-color:transparent;background:transparent}
+.btn.danger{color:var(--bad)}
+.btn.sm{height:34px;padding:0 12px;font-size:13px}
+.btn[disabled]{opacity:.55;cursor:default}
+.mini{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;border:0;background:transparent;color:var(--muted);cursor:pointer}
+.mini:hover{background:var(--paper);color:var(--ink)}
+.mini svg{width:17px;height:17px}
+label.field{display:grid;gap:6px;margin-bottom:14px}
+label.field>span{font-size:13px;font-weight:600}
+label.field>small{color:var(--muted);font-size:12.5px;margin-top:-2px}
+input[type=text],input[type=url],input[type=password],input[type=number],textarea,select{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r-ctl);background:var(--paper);outline:0;font-size:15px}
+input:focus,textarea:focus,select:focus{border-color:var(--signal);box-shadow:0 0 0 3px var(--signal-soft)}
+textarea{min-height:110px;resize:vertical;line-height:1.45}
+textarea.code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px}
+.inline{display:flex;gap:8px;align-items:center}
+.inline input{flex:1}
+.switch{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:10px 0;cursor:pointer}
+.switch input{appearance:none;-webkit-appearance:none;width:44px;height:26px;border-radius:999px;background:var(--line);position:relative;flex:none;cursor:pointer;transition:background .15s}
+.switch input::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2);transition:transform .15s}
+.switch input:checked{background:var(--signal)}
+.switch input:checked::after{transform:translateX(18px)}
+.seg{display:inline-flex;padding:3px;border-radius:999px;background:var(--surface);border:1px solid var(--line);margin-bottom:14px}
+.seg button{border:0;background:none;padding:7px 14px;border-radius:999px;font-weight:600;font-size:13.5px;color:var(--muted);cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--signal-soft);color:var(--signal)}
+.badge{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:999px;background:var(--paper);border:1px solid var(--line);font-size:12px;font-weight:500;color:var(--muted);white-space:nowrap}
+.badge.on{color:var(--ok)} .badge.off{color:var(--bad)}
+.result{margin-top:12px;padding:12px;border-radius:var(--r-ctl);background:var(--paper);font-size:13px;white-space:pre-wrap;word-break:break-word;max-height:240px;overflow:auto;display:none}
+.result.show{display:block}
+
+/* the dial */
+.dial-wrap{display:grid;place-items:center;padding:8px 18px 18px}
+.dial{position:relative;width:min(280px,72vw);aspect-ratio:1}
+.dial svg{width:100%;height:100%;display:block}
+.dial .tick{stroke:var(--line);stroke-width:3;stroke-linecap:round}
+.dial .tick.lit{stroke:var(--signal)}
+.dial .tick.lit.warn{stroke:var(--warn)}
+.dial .tick.lit.bad{stroke:var(--bad)}
+.dial-center{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.dial-num{font-size:clamp(34px,9vw,46px);font-weight:700;letter-spacing:-.03em;line-height:1}
+.dial-of{color:var(--muted);font-size:13.5px;margin-top:6px}
+.dial-foot{display:flex;justify-content:center;gap:18px;flex-wrap:wrap;color:var(--muted);font-size:13px;margin-top:4px}
+.dial-foot b{color:var(--ink);font-weight:600}
+@media (prefers-reduced-motion:no-preference){
+  .dial .tick.lit{animation:light .5s ease-out both;animation-delay:calc(var(--i) * 8ms)}
+  @keyframes light{from{stroke:var(--line)}}
+}
+.bars{display:flex;align-items:flex-end;gap:5px;height:120px;padding:6px 18px 0}
+.bars div{flex:1;border-radius:5px 5px 2px 2px;background:var(--signal-soft);min-height:3px;position:relative}
+.bars div.today{background:var(--signal)}
+.bar-labels{display:flex;justify-content:space-between;padding:6px 18px 16px;color:var(--muted);font-size:12px}
+.use-row{display:grid;grid-template-columns:1fr auto;gap:4px 12px;padding:10px 18px;border-top:1px solid var(--line)}
+.use-row:first-child{border-top:0}
+.use-row .track{grid-column:1/-1;height:5px;border-radius:5px;background:var(--paper);overflow:hidden}
+.use-row .track i{display:block;height:100%;background:var(--signal);border-radius:5px}
+
+/* sheet */
+.scrim{position:fixed;inset:0;z-index:50;background:rgba(10,14,26,.42);display:none;align-items:flex-end;justify-content:center}
+.scrim.open{display:flex}
+.sheet{width:100%;max-width:560px;max-height:calc(100% - 40px);overflow:auto;background:var(--surface);border-radius:20px 20px 0 0;padding:8px 20px calc(20px + env(safe-area-inset-bottom,0px))}
+.sheet .grab{width:40px;height:5px;border-radius:5px;background:var(--line);margin:4px auto 12px}
+.sheet h2{font-size:19px;margin-bottom:4px}
+.sheet .sub{margin-bottom:16px}
+.sheet .foot{display:flex;gap:10px;justify-content:flex-end;margin-top:6px;position:sticky;bottom:calc(-20px - env(safe-area-inset-bottom,0px));background:var(--surface);padding:10px 0}
+@media (min-width:640px){.scrim{align-items:center}.sheet{border-radius:20px;padding:12px 24px 22px}.sheet .grab{display:none}}
+@media (prefers-reduced-motion:no-preference){.scrim.open .sheet{animation:up .22s cubic-bezier(.2,.8,.2,1)}@keyframes up{from{transform:translateY(24px);opacity:0}}}
+
+/* toast + install */
+.toast{position:fixed;left:50%;bottom:calc(86px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:60;background:var(--ink);color:var(--paper);padding:10px 16px;border-radius:999px;font-size:14px;font-weight:500;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw;text-align:center}
+.toast.show{opacity:1}
+@media (min-width:900px){.toast{bottom:28px}}
+.install{position:fixed;z-index:55;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom,0px));max-width:420px;margin:0 auto;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px;display:none;gap:12px;align-items:center;box-shadow:0 12px 32px rgba(10,14,26,.18)}
+.install.show{display:flex}
+.install img{width:44px;height:44px;border-radius:11px}
+.install .grow{flex:1;font-size:13.5px}
+.install b{display:block;font-size:15px}
+@media (min-width:900px){.install{left:auto;right:24px;bottom:24px}}
+.spin{animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+.hide{display:none!important}
+</style>
+</head>
+<body>
+<div class="shell">
+  <nav class="rail" aria-label="Sections">
+    <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="var(--signal)"/><path d="M9 21.5a8 8 0 0 1 0-11M13 18a3.5 3.5 0 0 1 0-4M23 10.5a8 8 0 0 1 0 11M19 14a3.5 3.5 0 0 1 0 4" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>Relay Relay</div>
+    <div id="railTabs"></div>
+    <div class="rail-foot">Your keys stay on this device.</div>
+  </nav>
+  <div>
+    <header class="top">
+      <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="var(--signal)"/><path d="M9 21.5a8 8 0 0 1 0-11M13 18a3.5 3.5 0 0 1 0-4M23 10.5a8 8 0 0 1 0 11M19 14a3.5 3.5 0 0 1 0 4" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>Relay Relay</div>
+      <button class="server-pill" id="serverPill" aria-label="Switch server"><i class="dot" id="serverDot"></i><span id="serverName">Add a server</span></button>
+      <button class="icon-btn" id="refreshBtn" aria-label="Refresh"></button>
+    </header>
+    <main id="view" tabindex="-1"></main>
+  </div>
+</div>
+<nav class="tabs" id="tabs" aria-label="Sections"></nav>
+
+<div class="scrim" id="scrim" role="dialog" aria-modal="true"><div class="sheet" id="sheet"></div></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="install" id="install">
+  <img src="icon-192.png" alt="">
+  <div class="grow" id="installText"><b>Install Relay Relay</b>Open it like an app, full screen.</div>
+  <button class="btn sm primary" id="installGo">Install</button>
+  <button class="mini" id="installX" aria-label="Not now"></button>
+</div>
+
+<script>
+'use strict';
+/* ---------- icons ---------- */
+const P = {
+  gauge:'<path d="M12 14l4-4"/><path d="M3.3 19a10 10 0 1 1 17.4 0"/>',
+  relay:'<circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/>',
+  publish:'<path d="M12 3v12"/><path d="m7 8 5-5 5 5"/><path d="M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/>',
+  bell:'<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
+  gear:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>',
+  copy:'<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+  trash:'<path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/>',
+  edit:'<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
+  refresh:'<path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/>',
+  open:'<path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>',
+  play:'<path d="m6 4 14 8-14 8z"/>',
+  x:'<path d="M18 6 6 18M6 6l12 12"/>',
+  eye:'<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  check:'<path d="m5 12 5 5 9-10"/>'
+};
+const ic = n => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n]}</svg>`;
+
+/* ---------- state ---------- */
+const LS = {
+  get(k, d) { try { const v = localStorage.getItem('rr.' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem('rr.' + k, JSON.stringify(v)); } catch {} }
+};
+const S = { servers: LS.get('servers', []), active: LS.get('active', 0), ov: null, ovErr: null, ping: null, busy: false, lists: {}, settings: null, pubTab: 'sites' };
+const VIEWS = [
+  { id: 'overview', label: 'Overview', icon: 'gauge' },
+  { id: 'relays', label: 'Relays', icon: 'relay' },
+  { id: 'publish', label: 'Publish', icon: 'publish' },
+  { id: 'alerts', label: 'Alerts', icon: 'bell' },
+  { id: 'settings', label: 'Settings', icon: 'gear' }
+];
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmt = n => Number(n || 0).toLocaleString('en-IN');
+const cur = () => S.servers[S.active] || null;
+const base = (s = cur()) => s ? s.url.replace(/\/+$/, '') : '';
+const ago = t => { if (!t) return 'never'; const m = Math.round((Date.now() - t) / 60000); if (m < 1) return 'just now'; if (m < 60) return m + ' min ago'; const h = Math.round(m / 60); return h < 24 ? h + ' h ago' : Math.round(h / 24) + ' d ago'; };
+const bytes = b => b == null ? '—' : b < 1024 ? b + ' B' : b < 1048576 ? (b / 1024).toFixed(1) + ' KB' : (b / 1048576).toFixed(1) + ' MB';
+
+function saveServers() { LS.set('servers', S.servers); LS.set('active', S.active); }
+function theme(t) { document.documentElement.dataset.theme = t === 'auto' ? '' : t; if (t === 'auto') delete document.documentElement.dataset.theme; LS.set('theme', t); }
+theme(LS.get('theme', 'auto'));
+
+/* ---------- api ---------- */
+async function api(action, body = {}, srv = cur()) {
+  if (!srv) throw new Error('Add a server first');
+  const r = await fetch(base(srv) + '/api/' + action, {
+    method: 'POST', headers: { 'content-type': 'text/plain' },
+    body: JSON.stringify({ ...body, key: srv.key })
+  });
+  const t = await r.text();
+  let d; try { d = JSON.parse(t); } catch { d = { error: t.slice(0, 200) || 'HTTP ' + r.status }; }
+  if (!r.ok) throw new Error(d.error || 'HTTP ' + r.status);
+  return d;
+}
+
+/* ---------- ui helpers ---------- */
+let toastT;
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2600); }
+async function copy(text, label = 'Copied') { try { await navigator.clipboard.writeText(text); toast(label); } catch { prompt('Copy this', text); } }
+function openSheet(html, onMount) {
+  $('#sheet').innerHTML = '<div class="grab"></div>' + html;
+  $('#scrim').classList.add('open');
+  document.body.style.overflow = 'hidden';
+  onMount && onMount($('#sheet'));
+  const f = $('#sheet').querySelector('input,textarea,select'); f && setTimeout(() => f.focus(), 60);
+}
+function closeSheet() { $('#scrim').classList.remove('open'); document.body.style.overflow = ''; }
+$('#scrim').addEventListener('click', e => { if (e.target.id === 'scrim') closeSheet(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
+function busyBtn(btn, on) { if (!btn) return; btn.disabled = on; if (on) { btn.dataset.t = btn.innerHTML; btn.innerHTML = '<span class="spin" style="display:inline-flex">' + ic('refresh') + '</span>'; } else if (btn.dataset.t) btn.innerHTML = btn.dataset.t; }
+function val(root, name) { const el = root.querySelector(`[name="${name}"]`); return el ? (el.type === 'checkbox' ? el.checked : el.value.trim()) : ''; }
+
+/* ---------- nav ---------- */
+function navHTML() { const v = route(); return VIEWS.map(x => `<button class="tab" data-go="${x.id}" ${v === x.id ? 'aria-current="page"' : ''}>${ic(x.icon)}<span>${x.label}</span></button>`).join(''); }
+function route() { const h = location.hash.slice(1); return VIEWS.some(v => v.id === h) ? h : 'overview'; }
+function paintNav() { $('#tabs').innerHTML = navHTML(); $('#railTabs').innerHTML = navHTML(); }
+document.addEventListener('click', e => { const g = e.target.closest('[data-go]'); if (g) { location.hash = g.dataset.go; } });
+window.addEventListener('hashchange', () => { paintNav(); render(); $('#view').focus({ preventScroll: true }); scrollTo(0, 0); });
+
+function paintTop() {
+  const s = cur();
+  $('#serverName').textContent = s ? s.name : 'Add a server';
+  const d = $('#serverDot'); d.className = 'dot' + (!s ? '' : S.ovErr ? ' bad' : S.ov ? (S.ov.requestsToday / S.ov.limit > .9 ? ' warn' : ' ok') : '');
+  $('#refreshBtn').innerHTML = ic('refresh');
+}
+$('#serverPill').addEventListener('click', () => S.servers.length ? serverPicker() : serverForm());
+$('#refreshBtn').addEventListener('click', () => refresh(true));
+
+/* ---------- data ---------- */
+async function refresh(manual) {
+  if (!cur()) { S.ov = null; render(); return; }
+  if (manual) { const b = $('#refreshBtn'); b.firstChild && b.firstChild.classList.add('spin'); }
+  const t0 = performance.now();
+  try {
+    S.ov = await api('overview'); S.ovErr = null; S.ping = Math.round(performance.now() - t0);
+    S.lists = {};
+  } catch (e) { S.ovErr = e.message; }
+  paintTop(); render();
+  if (manual && !S.ovErr) toast('Updated');
+}
+async function list(type, force) {
+  if (!force && S.lists[type]) return S.lists[type];
+  const d = await api('list', { type }); S.lists[type] = d.items; return d.items;
+}
+async function settings(force) { if (!force && S.settings && S.settings._srv === S.active) return S.settings; const d = await api('settings'); S.settings = { ...d.settings, _srv: S.active }; return S.settings; }
+
+/* ---------- render ---------- */
+function render() {
+  const v = route();
+  const el = $('#view');
+  if (!cur() && v !== 'settings') { el.innerHTML = welcome(); return; }
+  ({ overview: vOverview, relays: vRelays, publish: vPublish, alerts: vAlerts, settings: vSettings })[v](el);
+}
+
+function welcome() {
+  return `<h1>Connect your first server</h1>
+  <p class="sub">Relay Relay talks to a Cloudflare Worker you set up once. Paste its address and the key you chose, and everything else happens here.</p>
+  <div class="card"><div class="card-body" style="padding-top:18px">
+    <p style="margin-top:0">You need two things from the one-time setup: the Worker address, which ends in <b>.workers.dev</b>, and the <b>ADMIN_KEY</b> you saved as a secret.</p>
+    <button class="btn primary" onclick="serverForm()">${ic('plus')}Add server</button>
+  </div></div>`;
+}
+
+function errorCard() {
+  return `<div class="card"><div class="empty"><b>Can't reach ${esc(cur().name)}.</b><br>${esc(S.ovErr)}<br><br>
+  Check the address and key in Settings. If the server hit today's free limit it comes back at ${resetLocal()}.</div>
+  <div class="card-body"><button class="btn" onclick="refresh(true)">${ic('refresh')}Try again</button> <button class="btn ghost" onclick="serverForm(S.active)">Edit server</button></div></div>`;
+}
+
+function resetLocal() { const d = new Date(); d.setUTCHours(24, 0, 0, 0); return d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); }
+function resetIn() { const d = new Date(); d.setUTCHours(24, 0, 0, 0); const m = Math.round((d - Date.now()) / 60000); return `${Math.floor(m / 60)}h ${m % 60}m`; }
+
+function dial(used, limit) {
+  const N = 60, pct = Math.min(used / limit, 1), lit = Math.round(pct * N);
+  const tone = pct > .9 ? ' bad' : pct > .7 ? ' warn' : '';
+  let ticks = '';
+  for (let i = 0; i < N; i++) {
+    const a = (-225 + (270 / (N - 1)) * i) * Math.PI / 180;
+    const r1 = 82, r2 = i % 5 === 0 ? 96 : 92;
+    ticks += `<line class="tick${i < lit ? ' lit' + tone : ''}" style="--i:${i}" x1="${100 + r1 * Math.cos(a)}" y1="${100 + r1 * Math.sin(a)}" x2="${100 + r2 * Math.cos(a)}" y2="${100 + r2 * Math.sin(a)}"/>`;
+  }
+  return `<div class="dial"><svg viewBox="0 0 200 200" role="img" aria-label="${fmt(used)} of ${fmt(limit)} requests used today">${ticks}</svg>
+    <div class="dial-center"><div class="dial-num num">${fmt(used)}</div><div class="dial-of">of ${fmt(limit)} today</div></div></div>`;
+}
+
+const KIND = k => {
+  if (k.startsWith('relay:')) return 'Relay ' + k.slice(6);
+  if (k.startsWith('page:')) return 'Page ' + k.slice(5);
+  return ({ proxy: 'Open proxy', saavn: 'JioSaavn', link: 'Short links', data: 'App data', feed: 'App announcements', admin: 'This control app', health: 'Health checks', cron: 'Scheduled checks', 'not-found': 'Unknown addresses', other: 'Other' })[k] || k;
+};
+
+function vOverview(el) {
+  if (S.ovErr) { el.innerHTML = `<h1>Overview</h1>` + errorCard(); return; }
+  const o = S.ov;
+  if (!o) { el.innerHTML = `<h1>Overview</h1><p class="sub">Loading ${esc(cur().name)}…</p>`; return; }
+  const a = o.analytics && !o.analytics.error ? o.analytics : null;
+  const used = a ? a.accountRequests : o.requestsToday;
+  const max = Math.max(1, ...o.days.map(d => d.n));
+  const topKind = Math.max(1, ...o.kinds.map(k => k.n));
+  const c = o.counts || {};
+  el.innerHTML = `
+  <h1>${esc(cur().name)}</h1>
+  <p class="sub">${a ? 'Cloudflare counts every Worker on this account toward the free daily limit.' : 'Requests this server has answered today, counted by the server itself.'}</p>
+  <div class="grid two">
+    <section class="card">
+      <div class="card-head"><h2>Today</h2><span class="badge">${a ? 'From Cloudflare' : 'Self counted'}</span></div>
+      <div class="dial-wrap">${dial(used, o.limit)}
+        <div class="dial-foot"><span>Resets in <b class="num">${resetIn()}</b></span><span>at <b>${resetLocal()}</b></span>${S.ping != null ? `<span>Reply <b class="num">${S.ping} ms</b></span>` : ''}</div>
+      </div>
+      ${a ? `<div class="kv"><span>This Worker counted</span><span class="num">${fmt(o.requestsToday)}</span></div><div class="kv"><span>Errors today</span><span class="num">${fmt(a.errors)}</span></div>` : ''}
+      ${o.analytics && o.analytics.error ? `<div class="kv"><span>Cloudflare usage</span><span class="small" style="color:var(--bad)">${esc(o.analytics.error)}</span></div>` : ''}
+    </section>
+    <section class="card">
+      <div class="card-head"><h2>Last 14 days</h2></div>
+      <div class="bars" aria-hidden="true">${o.days.map((d, i) => `<div class="${i === 13 ? 'today' : ''}" style="height:${Math.max(3, d.n / max * 100)}%" title="${d.day}: ${fmt(d.n)}"></div>`).join('')}</div>
+      <div class="bar-labels"><span>${o.days[0].day.slice(5)}</span><span>Peak <b class="num">${fmt(max)}</b></span><span>Today</span></div>
+      <div class="kv"><span>14-day total</span><span class="num">${fmt(o.days.reduce((s, d) => s + d.n, 0))}</span></div>
+    </section>
+  </div>
+  <div class="grid two" style="margin-top:14px">
+    <section class="card">
+      <div class="card-head"><h2>What used it today</h2></div>
+      ${o.kinds.length ? o.kinds.slice(0, 10).map(k => `<div class="use-row"><span>${esc(KIND(k.kind))}</span><span class="num">${fmt(k.n)}</span><div class="track"><i style="width:${k.n / topKind * 100}%"></i></div></div>`).join('') : `<div class="empty">Nothing yet today.</div>`}
+    </section>
+    <section class="card">
+      <div class="card-head"><h2>Server</h2></div>
+      <div class="kv"><span>Database</span><span>${o.db ? 'Connected' + (o.dbBytes ? ', ' + bytes(o.dbBytes) + ' of 5 GB' : '') : '<span style="color:var(--bad)">Not connected</span>'}</span></div>
+      <div class="kv"><span>Scheduled checks</span><span>${o.cron ? 'Running' : 'Off'}</span></div>
+      <div class="kv"><span>Request counting</span><span>${o.counting ? 'On' : 'Off'}</span></div>
+      <div class="kv"><span>Answered from</span><span>${esc(o.colo || '—')}</span></div>
+      <div class="kv"><span>Relays, pages, links</span><span class="num">${fmt(c.relays)}, ${fmt(c.sites)}, ${fmt(c.links)}</span></div>
+      <div class="kv"><span>Monitors down</span><span class="num" style="${c.down ? 'color:var(--bad)' : ''}">${fmt(c.down)} of ${fmt(c.monitors)}</span></div>
+      <div class="kv"><span>Worker version</span><span>${esc(o.version)}</span></div>
+    </section>
+  </div>
+  ${S.servers.length > 1 ? `<section class="card" style="margin-top:14px"><div class="card-head"><h2>All servers</h2><button class="btn sm" id="checkAll">${ic('refresh')}Check all</button></div><ul class="rows" id="allServers">${S.servers.map((s, i) => `<li class="row"><i class="dot" id="sd${i}"></i><div class="grow"><div class="title">${esc(s.name)}</div><div class="meta" id="sm${i}">${esc(s.url.replace(/^https?:\/\//, ''))}</div></div><button class="btn sm ${i === S.active ? 'primary' : ''}" onclick="useServer(${i})">${i === S.active ? 'Open' : 'Switch'}</button></li>`).join('')}</ul></section>` : ''}
+  <section class="card" style="margin-top:14px">
+    <div class="card-head"><h2>Addresses for your apps</h2></div>
+    <ul class="rows">${[
+      ['JioSaavn', base() + '/saavn?__call=search.getResults&q='],
+      ['Open proxy', base() + '/proxy?url='],
+      ['Announcements feed', base() + '/feed/tunetune'],
+      ['Health', base() + '/']
+    ].map(([n, u]) => `<li class="row"><div class="grow"><div class="title">${n}</div><div class="meta">${esc(u)}</div></div><div class="acts"><button class="mini" aria-label="Copy" onclick="copy('${esc(u)}')">${ic('copy')}</button></div></li>`).join('')}</ul>
+  </section>`;
+  const ca = $('#checkAll');
+  ca && ca.addEventListener('click', async () => {
+    busyBtn(ca, true);
+    await Promise.all(S.servers.map(async (s, i) => {
+      try { const d = await api('overview', {}, s); $('#sd' + i).className = 'dot ' + (d.requestsToday / d.limit > .9 ? 'warn' : 'ok'); $('#sm' + i).textContent = `${fmt(d.analytics && d.analytics.accountRequests || d.requestsToday)} of ${fmt(d.limit)} used today`; }
+      catch (e) { $('#sd' + i).className = 'dot bad'; $('#sm' + i).textContent = e.message; }
+    }));
+    busyBtn(ca, false);
+  });
+}
+
+/* ---------- relays ---------- */
+async function vRelays(el) {
+  el.innerHTML = `<h1>Relays</h1><p class="sub">A relay gives any website or app a stable address on your server that forwards to another API, with CORS handled for you.</p><div class="card"><div class="empty">Loading…</div></div>`;
+  let items, set;
+  try { [items, set] = await Promise.all([list('relays'), settings()]); } catch (e) { el.querySelector('.card').innerHTML = `<div class="empty">${esc(e.message)}</div>`; return; }
+  const hits = Object.fromEntries((S.ov?.kinds || []).map(k => [k.kind, k.n]));
+  el.innerHTML = `
+  <h1>Relays</h1><p class="sub">A relay gives any website or app a stable address on your server that forwards to another API, with CORS handled for you.</p>
+  <section class="card">
+    <div class="card-head"><h2>Your relays</h2><button class="btn sm primary" onclick="relayForm()">${ic('plus')}New relay</button></div>
+    ${items.length ? `<ul class="rows">${items.map(r => {
+      const url = base() + '/r/' + r.slug;
+      return `<li class="row"><div class="grow"><div class="title">${esc(r.slug)} <span class="badge ${r.public ? 'on' : ''}">${r.public ? 'Public' : 'Private'}</span> ${r.ttl ? `<span class="badge">Cache ${r.ttl}s</span>` : ''}</div>
+      <div class="meta">${esc(r.target)}${hits['relay:' + r.slug] ? ` — ${fmt(hits['relay:' + r.slug])} today` : ''}</div></div>
+      <div class="acts"><button class="mini" aria-label="Copy address" onclick="copy('${esc(url)}')">${ic('copy')}</button><button class="mini" aria-label="Edit" onclick='relayForm(${esc(JSON.stringify(r))})'>${ic('edit')}</button><button class="mini" aria-label="Delete" onclick="del('relays','${esc(r.slug)}')">${ic('trash')}</button></div></li>`;
+    }).join('')}</ul>` : `<div class="empty"><b>No relays yet.</b><br>Create one for each API your apps call, for example <b>music</b> pointing to an API's base address.</div>`}
+  </section>
+  <section class="card" style="margin-top:14px">
+    <div class="card-head"><h2>JioSaavn</h2><span class="badge on">Built in</span></div>
+    <div class="card-body">
+      <p class="muted small" style="margin-top:0">Ready for Tune Tune. Search, albums, playlists and stream links all go through <b>/saavn</b>. Let audio play straight from JioSaavn's servers so it doesn't use your daily requests.</p>
+      <div class="inline"><input type="text" id="saavnQ" placeholder="Search a song to test" value="Kesariya"><button class="btn" id="saavnGo">${ic('play')}Test</button></div>
+      <div class="result" id="saavnOut"></div>
+    </div>
+  </section>
+  <section class="card" style="margin-top:14px">
+    <div class="card-head"><h2>Open proxy</h2></div>
+    <div class="card-body">
+      <p class="muted small" style="margin-top:0">Anyone can use <b>/proxy?url=</b> for the domains below, and only those. Subdomains are included. Requests that carry your key can reach any domain.</p>
+      <label class="field"><span>Allowed domains</span><textarea name="proxyAllow" class="code" rows="5">${esc((set.proxyAllow || []).join('\n'))}</textarea><small>One per line. Writing * allows every site, which lets strangers use your daily limit.</small></label>
+      <button class="btn primary" id="saveAllow">Save domains</button>
+      <hr style="border:0;border-top:1px solid var(--line);margin:18px 0">
+      <div class="inline"><input type="url" id="pxUrl" placeholder="https://www.jiosaavn.com/api.php?…"><button class="btn" id="pxGo">${ic('play')}Test</button></div>
+      <div class="result" id="pxOut"></div>
+    </div>
+  </section>`;
+  $('#saveAllow').onclick = async e => { busyBtn(e.currentTarget, true); try { S.settings = { ...(await api('settings-save', { settings: { proxyAllow: val(el, 'proxyAllow') } })).settings, _srv: S.active }; toast('Domains saved'); } catch (x) { toast(x.message); } busyBtn(e.currentTarget, false); };
+  $('#pxGo').onclick = () => testUrl(base() + '/proxy?url=' + encodeURIComponent($('#pxUrl').value.trim()), $('#pxOut'));
+  $('#saavnGo').onclick = async e => {
+    const out = $('#saavnOut'); busyBtn(e.currentTarget, true); out.classList.add('show'); out.textContent = 'Searching…';
+    const t0 = performance.now();
+    try {
+      const r = await fetch(base() + '/saavn?__call=search.getResults&p=1&n=5&q=' + encodeURIComponent($('#saavnQ').value));
+      const d = await r.json(); const ms = Math.round(performance.now() - t0);
+      const res = (d.results || []).slice(0, 5);
+      out.textContent = r.ok && res.length ? `Working, ${ms} ms\n\n` + res.map((s, i) => `${i + 1}. ${decodeEnt(s.title)}${s.more_info?.artistMap?.primary_artists?.[0] ? ' — ' + decodeEnt(s.more_info.artistMap.primary_artists[0].name) : ''}`).join('\n') : `Answered ${r.status} in ${ms} ms but found no songs.\n` + JSON.stringify(d).slice(0, 300);
+    } catch (x) { out.textContent = 'Failed: ' + x.message + '\n\nIf the server answers elsewhere, add this app’s address to “Websites allowed to use this server” in Settings.'; }
+    busyBtn(e.currentTarget, false);
+  };
+}
+function decodeEnt(s) { const t = document.createElement('textarea'); t.innerHTML = s || ''; return t.value; }
+async function testUrl(u, out) {
+  out.classList.add('show'); out.textContent = 'Testing…';
+  const t0 = performance.now();
+  try {
+    const r = await fetch(u); const txt = await r.text(); const ms = Math.round(performance.now() - t0);
+    out.textContent = `${r.status} ${r.ok ? 'OK' : ''} in ${ms} ms, ${bytes(new Blob([txt]).size)}\n\n${txt.slice(0, 600)}`;
+  } catch (e) { out.textContent = 'Failed: ' + e.message + '\n\nIf the server answers elsewhere, add this app’s address to “Websites allowed to use this server” in Settings.'; }
+}
+function relayForm(r) {
+  const editing = !!r; r = r || { slug: '', target: '', ttl: 0, public: 1, headers: '{}', note: '' };
+  let h = r.headers; try { h = JSON.stringify(JSON.parse(h || '{}'), null, 2); } catch {} if (h === '{}') h = '';
+  openSheet(`<h2>${editing ? 'Edit relay' : 'New relay'}</h2><p class="sub">Requests to <b>${esc(base())}/r/name/…</b> go to the target, with the rest of the path and query added.</p>
+  <label class="field"><span>Name</span><input type="text" name="slug" value="${esc(r.slug)}" placeholder="music" autocapitalize="off"></label>
+  <label class="field"><span>Target address</span><input type="url" name="target" value="${esc(r.target)}" placeholder="https://api.example.com"></label>
+  <label class="field"><span>Cache for (seconds)</span><input type="number" name="ttl" min="0" max="86400" value="${r.ttl || 0}"><small>Browsers reuse answers this long, which saves your daily requests. 0 means no cache.</small></label>
+  <label class="switch"><span><b>Public</b><br><span class="muted small">Off means only requests with your key work.</span></span><input type="checkbox" name="public" ${r.public ? 'checked' : ''}></label>
+  <label class="field"><span>Extra headers</span><textarea name="headers" class="code" rows="4" placeholder='{"referer": "https://example.com/"}'>${esc(h)}</textarea><small>Optional JSON sent to the target with every request.</small></label>
+  <label class="field"><span>Note</span><input type="text" name="note" value="${esc(r.note)}" placeholder="What this is for"></label>
+  <div class="foot"><button class="btn ghost" onclick="closeSheet()">Cancel</button><button class="btn primary" id="go">Save relay</button></div>`, sh => {
+    sh.querySelector('#go').onclick = async e => {
+      busyBtn(e.currentTarget, true);
+      try { await api('save', { type: 'relays', item: { slug: val(sh, 'slug'), target: val(sh, 'target'), ttl: val(sh, 'ttl'), public: val(sh, 'public'), headers: val(sh, 'headers'), note: val(sh, 'note'), old: editing ? r.slug : '' } }); closeSheet(); toast('Relay saved'); delete S.lists.relays; render(); }
+      catch (x) { toast(x.message); busyBtn(e.currentTarget, false); }
+    };
+  });
+}
+async function del(type, id, label) {
+  if (!confirm(`Delete ${label || id}? This can't be undone.`)) return;
+  try { await api('delete', { type, id }); delete S.lists[type]; toast('Deleted'); render(); } catch (e) { toast(e.message); }
+}
+
+/* ---------- publish ---------- */
+async function vPublish(el) {
+  const t = S.pubTab;
+  el.innerHTML = `<h1>Publish</h1><p class="sub">Host a single page, make short links, and keep small JSON your apps can read, such as a version number or remote settings.</p>
+  <div class="seg" role="group">${[['sites', 'Pages'], ['links', 'Short links'], ['store', 'App data']].map(([k, n]) => `<button aria-pressed="${t === k}" data-tab="${k}">${n}</button>`).join('')}</div>
+  <section class="card" id="pubCard"><div class="empty">Loading…</div></section>`;
+  el.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { S.pubTab = b.dataset.tab; render(); });
+  let items; try { items = await list(t); } catch (e) { $('#pubCard').innerHTML = `<div class="empty">${esc(e.message)}</div>`; return; }
+  const card = $('#pubCard');
+  if (t === 'sites') card.innerHTML = `<div class="card-head"><h2>Pages</h2><button class="btn sm primary" onclick="siteForm()">${ic('plus')}New page</button></div>
+    ${items.length ? `<ul class="rows">${items.map(s => { const u = base() + '/s/' + s.slug; return `<li class="row"><div class="grow"><div class="title">${esc(s.slug)}</div><div class="meta">${bytes(s.size)}, updated ${ago(s.updated)}</div></div><div class="acts"><a class="mini" href="${esc(u)}" target="_blank" rel="noopener" aria-label="Open">${ic('open')}</a><button class="mini" aria-label="Copy address" onclick="copy('${esc(u)}')">${ic('copy')}</button><button class="mini" aria-label="Edit" onclick="siteForm('${esc(s.slug)}')">${ic('edit')}</button><button class="mini" aria-label="Delete" onclick="del('sites','${esc(s.slug)}')">${ic('trash')}</button></div></li>`; }).join('')}</ul>`
+    : `<div class="empty"><b>No pages yet.</b><br>Paste or upload one HTML file with its CSS, scripts and images inside it, up to about 1.9 MB. For full multi-page sites, GitHub Pages is still the better home.</div>`}`;
+  if (t === 'links') card.innerHTML = `<div class="card-head"><h2>Short links</h2><button class="btn sm primary" onclick="linkForm()">${ic('plus')}New link</button></div>
+    ${items.length ? `<ul class="rows">${items.map(l => { const u = base() + '/l/' + l.code; return `<li class="row"><div class="grow"><div class="title">/l/${esc(l.code)}</div><div class="meta">${esc(l.url)}</div></div><div class="acts"><button class="mini" aria-label="Copy" onclick="copy('${esc(u)}')">${ic('copy')}</button><button class="mini" aria-label="Edit" onclick='linkForm(${esc(JSON.stringify(l))})'>${ic('edit')}</button><button class="mini" aria-label="Delete" onclick="del('links','${esc(l.code)}')">${ic('trash')}</button></div></li>`; }).join('')}</ul>`
+    : `<div class="empty"><b>No short links yet.</b><br>Make a short address that forwards to any long one, like a download page.</div>`}`;
+  if (t === 'store') card.innerHTML = `<div class="card-head"><h2>App data</h2><button class="btn sm primary" onclick="storeForm()">${ic('plus')}New entry</button></div>
+    ${items.length ? `<ul class="rows">${items.map(s => { const u = base() + '/v/' + s.k; return `<li class="row"><div class="grow"><div class="title">${esc(s.k)} <span class="badge ${s.public ? 'on' : ''}">${s.public ? 'Public' : 'Private'}</span></div><div class="meta">${esc(s.v.slice(0, 120))}</div></div><div class="acts"><button class="mini" aria-label="Copy address" onclick="copy('${esc(u)}')">${ic('copy')}</button><button class="mini" aria-label="Edit" onclick="storeForm('${esc(s.k)}')">${ic('edit')}</button><button class="mini" aria-label="Delete" onclick="del('store','${esc(s.k)}')">${ic('trash')}</button></div></li>`; }).join('')}</ul>`
+    : `<div class="empty"><b>No app data yet.</b><br>Store things like <b>tunetune/config</b> and change them here without touching your app's code.</div>`}`;
+}
+async function siteForm(slug) {
+  let s = { slug: '', body: '', ctype: 'text/html; charset=utf-8' };
+  if (slug) { try { s = (await api('get', { type: 'sites', id: slug })).item; } catch (e) { return toast(e.message); } }
+  const types = [['text/html; charset=utf-8', 'Web page (HTML)'], ['application/json; charset=utf-8', 'JSON'], ['text/plain; charset=utf-8', 'Plain text'], ['text/css; charset=utf-8', 'CSS'], ['application/javascript; charset=utf-8', 'JavaScript'], ['image/svg+xml', 'SVG image']];
+  openSheet(`<h2>${slug ? 'Edit page' : 'New page'}</h2><p class="sub">It goes live at <b>${esc(base())}/s/name</b> as soon as you save.</p>
+  <label class="field"><span>Name</span><input type="text" name="slug" value="${esc(s.slug)}" placeholder="launch" autocapitalize="off"></label>
+  <label class="field"><span>Type</span><select name="ctype">${types.map(([v, n]) => `<option value="${v}" ${s.ctype === v ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+  <label class="field"><span>Content</span><textarea name="body" class="code" rows="10" placeholder="<!doctype html>…">${esc(s.body)}</textarea></label>
+  <label class="btn sm" style="margin-bottom:12px">${ic('publish')}Upload a file<input type="file" id="siteFile" accept=".html,.htm,.json,.txt,.css,.js,.svg" hidden></label>
+  <div class="foot"><button class="btn ghost" onclick="closeSheet()">Cancel</button><button class="btn primary" id="go">Publish page</button></div>`, sh => {
+    sh.querySelector('#siteFile').onchange = async e => { const f = e.target.files[0]; if (!f) return; sh.querySelector('[name=body]').value = await f.text(); if (!val(sh, 'slug')) sh.querySelector('[name=slug]').value = f.name.replace(/\.[^.]+$/, '').toLowerCase().replace(/[^a-z0-9_-]+/g, '-'); };
+    sh.querySelector('#go').onclick = async e => {
+      busyBtn(e.currentTarget, true);
+      try { await api('save', { type: 'sites', item: { slug: val(sh, 'slug'), ctype: val(sh, 'ctype'), body: sh.querySelector('[name=body]').value, old: slug || '' } }); closeSheet(); toast('Page published'); delete S.lists.sites; render(); }
+      catch (x) { toast(x.message); busyBtn(e.currentTarget, false); }
+    };
+  });
+}
+function linkForm(l) {
+  const editing = !!l; l = l || { code: '', url: '' };
+  openSheet(`<h2>${editing ? 'Edit link' : 'New short link'}</h2><p class="sub">Leave the code empty and one is made for you.</p>
+  <label class="field"><span>Code</span><input type="text" name="code" value="${esc(l.code)}" placeholder="tunetune" autocapitalize="off"></label>
+  <label class="field"><span>Goes to</span><input type="url" name="url" value="${esc(l.url)}" placeholder="https://…"></label>
+  <div class="foot"><button class="btn ghost" onclick="closeSheet()">Cancel</button><button class="btn primary" id="go">Save link</button></div>`, sh => {
+    sh.querySelector('#go').onclick = async e => {
+      busyBtn(e.currentTarget, true);
+      try { const r = await api('save', { type: 'links', item: { code: val(sh, 'code'), url: val(sh, 'url'), old: editing ? l.code : '' } }); closeSheet(); copy(base() + '/l/' + r.id, 'Link saved and copied'); delete S.lists.links; render(); }
+      catch (x) { toast(x.message); busyBtn(e.currentTarget, false); }
+    };
+  });
+}
+async function storeForm(k) {
+  let s = { k: '', v: '{\n  \n}', public: 1 };
+  if (k) { try { s = (await api('get', { type: 'store', id: k })).item; } catch (e) { return toast(e.message); } try { s.v = JSON.stringify(JSON.parse(s.v), null, 2); } catch {} }
+  openSheet(`<h2>${k ? 'Edit app data' : 'New app data'}</h2><p class="sub">Your apps read it at <b>${esc(base())}/v/key</b>. JSON is checked before saving.</p>
+  <label class="field"><span>Key</span><input type="text" name="k" value="${esc(s.k)}" placeholder="tunetune/config" autocapitalize="off"></label>
+  <label class="field"><span>Value</span><textarea name="v" class="code" rows="10">${esc(s.v)}</textarea></label>
+  <label class="switch"><span><b>Public</b><br><span class="muted small">Off keeps it readable only from this app.</span></span><input type="checkbox" name="public" ${s.public ? 'checked' : ''}></label>
+  <div class="foot"><button class="btn ghost" onclick="closeSheet()">Cancel</button><button class="btn primary" id="go">Save data</button></div>`, sh => {
+    sh.querySelector('#go').onclick = async e => {
+      let v = sh.querySelector('[name=v]').value;
+      const t = v.trim();
+      if (/^[\[{]/.test(t)) { try { v = JSON.stringify(JSON.parse(t)); } catch (x) { return toast('That JSON has a mistake: ' + x.message); } }
+      busyBtn(e.currentTarget, true);
+      try { await api('save', { type: 'store', item: { k: val(sh, 'k'), v, public: val(sh, 'public'), old: k || '' } }); closeSheet(); toast('Data saved'); delete S.lists.store; render(); }
+      catch (x) { toast(x.message); busyBtn(e.currentTarget, false); }
+    };
+  });
+}
+
+/* ---------- alerts ---------- */
+async function vAlerts(el) {
+  el.innerHTML = `<h1>Alerts</h1><p class="sub">Send announcements to your apps and your phone, and get told when a website goes down.</p><div class="card"><div class="empty">Loading…</div></div>`;
+  let set, notices, mons;
+  let promo = null;
+  try { [set, notices, mons, promo] = await Promise.all([settings(), list('notices'), list('monitors'), api('get', { type: 'store', id: PROMO_KEY }).then(d => { try { return d.item ? JSON.parse(d.item.v) : null; } catch (e) { return null; } }).catch(() => null)]); } catch (e) { el.querySelector('.card').innerHTML = `<div class="empty">${esc(e.message)}</div>`; return; }
+  const ch = [['feed', 'Apps (announcements feed)', true], ['ntfy', 'Phone and desktop (ntfy)', !!set.ntfyTopic], ['telegram', 'Telegram', !!(set.telegramToken && set.telegramChat)], ['discord', 'Discord', !!set.discordWebhook]];
+  el.innerHTML = `<h1>Alerts</h1><p class="sub">Send announcements to your apps and your phone, and get told when a website goes down.</p>
+  <div class="grid two">
+    <section class="card"><div class="card-head"><h2>Send a notification</h2></div><div class="card-body" id="compose">
+      <label class="field"><span>App</span><input type="text" name="app" value="tunetune" placeholder="all"><small>Apps reading /feed/tunetune see it. Use <b>all</b> for every app.</small></label>
+      <label class="field"><span>Title</span><input type="text" name="title" placeholder="New songs added"></label>
+      <label class="field"><span>Message</span><textarea name="body" rows="3" placeholder="Fresh Tamil and Hindi playlists are live."></textarea></label>
+      <label class="field"><span>Link (optional)</span><input type="url" name="url" placeholder="https://…"></label>
+      ${ch.map(([k, n, on]) => `<label class="switch"><span>${n}${on ? '' : '<br><span class="muted small">Set it up in Settings first.</span>'}</span><input type="checkbox" name="ch_${k}" ${on ? 'checked' : 'disabled'}></label>`).join('')}
+      <button class="btn primary" id="send" style="margin-top:8px">${ic('bell')}Send notification</button>
+      <div class="result" id="sendOut"></div>
+    </div></section>
+    <section class="card"><div class="card-head"><h2>Sent</h2></div>
+      ${notices.length ? `<ul class="rows">${notices.slice(0, 20).map(n => `<li class="row"><div class="grow"><div class="title">${esc(n.title || n.body)}</div><div class="meta">${esc(n.app)}, ${ago(n.created)}</div></div><div class="acts"><button class="mini" aria-label="Delete" onclick="del('notices',${n.id},'this notification')">${ic('trash')}</button></div></li>`).join('')}</ul>` : `<div class="empty">Nothing sent yet.</div>`}
+    </section>
+  </div>
+  <section class="card" style="margin-top:14px">
+    <div class="card-head"><h2>Website monitors</h2><button class="btn sm" id="checkNow">${ic('refresh')}Check now</button><button class="btn sm primary" onclick="monForm()">${ic('plus')}Add</button></div>
+    ${mons.length ? `<ul class="rows">${mons.map(m => { const up = m.status >= 200 && m.status < 400; return `<li class="row"><i class="dot ${m.checked ? (up ? 'ok' : 'bad') : ''}"></i><div class="grow"><div class="title">${esc(m.name)}</div><div class="meta">${m.checked ? (up ? `Up, ${m.ms} ms` : `Down (${m.status || 'no answer'})`) + ', checked ' + ago(m.checked) : 'Not checked yet'}</div></div><div class="acts"><button class="mini" aria-label="Edit" onclick='monForm(${esc(JSON.stringify(m))})'>${ic('edit')}</button><button class="mini" aria-label="Delete" onclick="del('monitors',${m.id},'${esc(m.name)}')">${ic('trash')}</button></div></li>`; }).join('')}</ul>`
+    : `<div class="empty"><b>No monitors yet.</b><br>Add your sites and apps. With the scheduled check on, each is tested every 30 minutes and you get a notification when one goes down or comes back.</div>`}
+  </section>
+  ${promoHTML(promo)}`;
+  promoWire(promo);
+  $('#send').onclick = async e => {
+    const c = $('#compose'); const out = $('#sendOut');
+    busyBtn(e.currentTarget, true);
+    try {
+      const r = await api('notify', { app: val(c, 'app') || 'all', title: val(c, 'title'), body: val(c, 'body'), url: val(c, 'url'), channels: Object.fromEntries(ch.map(([k]) => [k, val(c, 'ch_' + k)])) });
+      out.classList.add('show'); out.textContent = Object.entries(r.results).map(([k, v]) => `${k}: ${v}`).join('\n') || 'No channel was selected.';
+      toast('Notification sent'); delete S.lists.notices;
+    } catch (x) { toast(x.message); }
+    busyBtn(e.currentTarget, false);
+  };
+  $('#checkNow').onclick = async e => { busyBtn(e.currentTarget, true); try { S.lists.monitors = (await api('check')).items; toast('Checked'); render(); } catch (x) { toast(x.message); busyBtn(e.currentTarget, false); } };
+}
+/* ---------- promotion pop-up (saved as App data, read by Tune Tune) ---------- */
+const PROMO_KEY = 'tunetune/promo';
+function promoHTML(p) {
+  p = p || { cta: 'Learn more', freq: 'once' };
+  const live = p.active && (!p.end || new Date().toISOString().slice(0, 10) <= p.end);
+  return `<section class="card" style="margin-top:14px">
+    <div class="card-head"><h2>Promotion pop-up</h2><span class="badge ${live ? 'on' : ''}">${live ? 'Live in Tune Tune' : 'Off'}</span></div>
+    <div class="card-body" id="promoBox">
+      <p class="muted small" style="margin-top:0">A pop-up with a picture that opens in Tune Tune, labelled “Sponsored”. Use it to promote a brand, an offer or your own apps.</p>
+      <label class="field"><span>Picture</span>
+        <span class="inline"><input type="url" name="pImageUrl" placeholder="Paste an image link (https://…)" value="${esc(/^https:/.test(p.image || '') ? p.image : '')}"><label class="btn sm" style="flex:none">${ic('publish')}Upload<input type="file" id="pFile" accept="image/*" hidden></label></span>
+        <small>Uploads are shrunk automatically. A wide picture (about 4:3) looks best.</small></label>
+      <div id="pPrev" style="${p.image ? '' : 'display:none;'}margin:-4px 0 14px"><img id="pImg" src="${esc(p.image || '')}" alt="" style="max-width:220px;max-height:160px;border-radius:12px;display:block"><button class="btn sm ghost" type="button" id="pNoImg" style="padding:0;margin-top:6px">Remove picture</button></div>
+      <label class="field"><span>Brand name</span><input type="text" name="pSponsor" value="${esc(p.sponsor || '')}" placeholder="SOIL Sweets & Savouries"><small>Shown as “Sponsored by …”. Leave empty to show only “Sponsored”.</small></label>
+      <label class="field"><span>Title</span><input type="text" name="pTitle" value="${esc(p.title || '')}" placeholder="Festive gift boxes"></label>
+      <label class="field"><span>Text</span><textarea name="pText" rows="2" placeholder="20% off this week only.">${esc(p.text || '')}</textarea></label>
+      <div class="grid two"><label class="field"><span>Button text</span><input type="text" name="pCta" value="${esc(p.cta || 'Learn more')}"></label>
+      <label class="field"><span>Button link</span><input type="url" name="pUrl" value="${esc(p.url || '')}" placeholder="https://…"></label></div>
+      <div class="grid two"><label class="field"><span>Show from</span><input type="text" name="pStart" value="${esc(p.start || '')}" placeholder="YYYY-MM-DD (optional)"></label>
+      <label class="field"><span>Show until</span><input type="text" name="pEnd" value="${esc(p.end || '')}" placeholder="YYYY-MM-DD (optional)"></label></div>
+      <label class="field"><span>How often</span><select name="pFreq">
+        ${[['once', 'Once per person'], ['daily', 'Once a day'], ['always', 'Every time the app opens']].map(([v, n]) => `<option value="${v}" ${p.freq === v ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" id="pSave">Save and go live</button>${p.id ? `<button class="btn" id="pOff">${p.active ? 'Turn off' : 'Turn back on'}</button>` : ''}</div>
+      <p class="muted small" style="margin-bottom:0">Saving again shows the pop-up to everyone once more. It appears about 7 seconds after Tune Tune opens, after any message banner.</p>
+    </div></section>`;
+}
+function shrinkImage(file) {
+  return new Promise((res, rej) => {
+    const fr = new FileReader();
+    fr.onload = () => {
+      const im = new Image();
+      im.onload = () => {
+        const w = Math.min(900, im.width), h = Math.round(im.height * w / im.width);
+        const c = document.createElement('canvas'); c.width = w; c.height = h;
+        const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); x.drawImage(im, 0, 0, w, h);
+        let q = 0.82, out = c.toDataURL('image/jpeg', q);
+        while (out.length > 450000 && q > 0.4) { q -= 0.1; out = c.toDataURL('image/jpeg', q); }
+        res(out);
+      };
+      im.onerror = () => rej(new Error('That picture could not be read'));
+      im.src = fr.result;
+    };
+    fr.onerror = () => rej(new Error('That picture could not be read'));
+    fr.readAsDataURL(file);
+  });
+}
+function promoWire(p) {
+  const box = $('#promoBox'); if (!box) return;
+  let image = p && p.image || '';
+  const prev = () => { $('#pPrev').style.display = image ? '' : 'none'; $('#pImg').src = image; };
+  $('#pFile').onchange = async e => { const f = e.target.files[0]; if (!f) return; try { image = await shrinkImage(f); box.querySelector('[name=pImageUrl]').value = ''; prev(); toast('Picture ready'); } catch (x) { toast(x.message); } };
+  box.querySelector('[name=pImageUrl]').onchange = e => { const v = e.target.value.trim(); if (v) { image = v; prev(); } };
+  $('#pNoImg').onclick = () => { image = ''; box.querySelector('[name=pImageUrl]').value = ''; prev(); };
+  const dateOk = d => !d || /^\d{4}-\d{2}-\d{2}$/.test(d);
+  const store = async (data, msg) => { await api('save', { type: 'store', item: { k: PROMO_KEY, v: JSON.stringify(data), public: true } }); delete S.lists.store; toast(msg); render(); };
+  $('#pSave').onclick = async e => {
+    const d = {
+      id: 'p' + Date.now(), active: true, image: image && (/^https:\/\//.test(image) || /^data:image\//.test(image)) ? image : '',
+      sponsor: val(box, 'pSponsor'), title: val(box, 'pTitle'), text: val(box, 'pText'), cta: val(box, 'pCta') || 'Learn more',
+      url: val(box, 'pUrl'), start: val(box, 'pStart'), end: val(box, 'pEnd'), freq: val(box, 'pFreq') || 'once'
+    };
+    if (!d.image && !d.title) return toast('Add a picture or a title');
+    if (d.url && !/^https:\/\//.test(d.url)) return toast('The button link must start with https://');
+    if (!dateOk(d.start) || !dateOk(d.end)) return toast('Write dates like 2026-12-31');
+    busyBtn(e.currentTarget, true);
+    try { await store(d, 'Promotion is live'); } catch (x) { toast(x.message); busyBtn(e.currentTarget, false); }
+  };
+  const off = $('#pOff');
+  if (off) off.onclick = async e => { busyBtn(e.currentTarget, true); try { await store({ ...p, active: !p.active }, p.active ? 'Promotion turned off' : 'Promotion is live again'); } catch (x) { toast(x.message); busyBtn(e.currentTarget, false); } };
+}
+function monForm(m) {
+  m = m || { name: '', url: '' };
+  openSheet(`<h2>${m.id ? 'Edit monitor' : 'Add monitor'}</h2><p class="sub">Any answer from 200 to 399 counts as up.</p>
+  <label class="field"><span>Name</span><input type="text" name="name" value="${esc(m.name)}" placeholder="Tune Tune"></label>
+  <label class="field"><span>Address</span><input type="url" name="url" value="${esc(m.url)}" placeholder="https://…"></label>
+  <div class="foot"><button class="btn ghost" onclick="closeSheet()">Cancel</button><button class="btn primary" id="go">Save monitor</button></div>`, sh => {
+    sh.querySelector('#go').onclick = async e => {
+      busyBtn(e.currentTarget, true);
+      try { await api('save', { type: 'monitors', item: { id: m.id, name: val(sh, 'name'), url: val(sh, 'url') } }); closeSheet(); toast('Monitor saved'); delete S.lists.monitors; render(); }
+      catch (x) { toast(x.message); busyBtn(e.currentTarget, false); }
+    };
+  });
+}
+
+/* ---------- settings ---------- */
+async function vSettings(el) {
+  const t = LS.get('theme', 'auto');
+  el.innerHTML = `<h1>Settings</h1><p class="sub">Servers and keys are saved only in this browser. Add the same servers on each device you use.</p>
+  <section class="card"><div class="card-head"><h2>Servers</h2><button class="btn sm primary" onclick="serverForm()">${ic('plus')}Add server</button></div>
+    ${S.servers.length ? `<ul class="rows">${S.servers.map((s, i) => `<li class="row"><i class="dot ${i === S.active ? 'ok' : ''}"></i><div class="grow"><div class="title">${esc(s.name)}</div><div class="meta">${esc(s.url)}</div></div><div class="acts">${i === S.active ? '<span class="badge on">In use</span>' : `<button class="btn sm" onclick="useServer(${i})">Use</button>`}<button class="mini" aria-label="Edit" onclick="serverForm(${i})">${ic('edit')}</button><button class="mini" aria-label="Remove" onclick="removeServer(${i})">${ic('trash')}</button></div></li>`).join('')}</ul>` : `<div class="empty">No servers yet.</div>`}
+    <div class="card-body" style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn sm" id="exportUrls">${ic('copy')}Copy addresses for Tune Tune</button>
+      <button class="btn sm" id="exportAll">${ic('copy')}Copy backup with keys</button>
+      <button class="btn sm" id="importAll">${ic('publish')}Restore backup</button>
+    </div>
+  </section>
+  ${cur() ? `<section class="card" style="margin-top:14px"><div class="card-head"><h2>${esc(cur().name)} settings</h2></div><div class="card-body" id="srvSet"><div class="muted">Loading…</div></div></section>` : ''}
+  <section class="card" style="margin-top:14px"><div class="card-head"><h2>Appearance</h2></div><div class="card-body">
+    <div class="seg" role="group">${[['auto', 'Match device'], ['light', 'Light'], ['dark', 'Dark']].map(([k, n]) => `<button aria-pressed="${t === k}" onclick="theme('${k}');render()">${n}</button>`).join('')}</div>
+  </div></section>`;
+  $('#exportUrls').onclick = () => copy(JSON.stringify(S.servers.map(s => ({ name: s.name, url: base(s) })), null, 2), 'Addresses copied, without keys');
+  $('#exportAll').onclick = () => { if (confirm('This copies your admin keys too. Only paste it somewhere private. Continue?')) copy(JSON.stringify(S.servers), 'Backup copied — keep it private'); };
+  $('#importAll').onclick = () => {
+    const t = prompt('Paste a backup you copied earlier'); if (!t) return;
+    try { const a = JSON.parse(t); if (!Array.isArray(a)) throw 0; let n = 0; a.forEach(s => { if (s.url && s.key && !S.servers.some(x => base(x) === base(s))) { S.servers.push({ name: s.name || s.url, url: s.url, key: s.key }); n++; } }); saveServers(); toast(n + ' servers added'); render(); }
+    catch { toast('That backup could not be read'); }
+  };
+  if (!cur()) return;
+  let set; try { set = await settings(true); } catch (e) { $('#srvSet').innerHTML = `<div class="muted">${esc(e.message)}</div>`; return; }
+  $('#srvSet').innerHTML = `
+    <label class="field"><span>Websites allowed to use this server</span><textarea name="origins" class="code" rows="3">${esc((set.origins || ['*']).join('\n'))}</textarea><small>One per line, like https://harshavarthanep.github.io. Use * to allow every website. This app always works either way.</small></label>
+    <label class="switch"><span><b>Count requests</b><br><span class="muted small">Powers the usage charts. Turn off to save database writes.</span></span><input type="checkbox" name="countRequests" ${set.countRequests !== false ? 'checked' : ''}></label>
+    <h2 style="margin:16px 0 10px">Notification channels</h2>
+    <label class="field"><span>ntfy topic</span><input type="text" name="ntfyTopic" value="${esc(set.ntfyTopic)}" placeholder="relayrelay-${Math.random().toString(36).slice(2, 8)}"><small>Install the free ntfy app, subscribe to this exact topic, and you'll get alerts on your phone. Pick something hard to guess.</small></label>
+    <label class="field"><span>Telegram bot token</span><input type="password" name="telegramToken" value="${esc(set.telegramToken)}" autocomplete="off"><small>Sensitive: anyone with this token controls your bot.</small></label>
+    <label class="field"><span>Telegram chat ID</span><input type="text" name="telegramChat" value="${esc(set.telegramChat)}"></label>
+    <label class="field"><span>Discord webhook</span><input type="password" name="discordWebhook" value="${esc(set.discordWebhook)}" autocomplete="off"><small>Sensitive: anyone with it can post to your channel.</small></label>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" id="saveSet">Save settings</button><button class="btn danger" id="resetStats">Clear usage history</button></div>`;
+  const root = $('#srvSet');
+  $('#saveSet').onclick = async e => {
+    busyBtn(e.currentTarget, true);
+    try { S.settings = { ...(await api('settings-save', { settings: { origins: withSelf(val(root, 'origins')), countRequests: val(root, 'countRequests'), ntfyTopic: val(root, 'ntfyTopic'), telegramToken: val(root, 'telegramToken'), telegramChat: val(root, 'telegramChat'), discordWebhook: val(root, 'discordWebhook') } })).settings, _srv: S.active }; toast('Settings saved'); }
+    catch (x) { toast(x.message); }
+    busyBtn(e.currentTarget, false);
+  };
+  $('#resetStats').onclick = async () => { if (!confirm('Clear all usage history for this server?')) return; try { await api('reset-stats'); toast('Usage history cleared'); refresh(); } catch (x) { toast(x.message); } };
+}
+
+function withSelf(o) {
+  const lines = o.split(/[\s,]+/).filter(Boolean);
+  if (!lines.length || lines.includes('*') || lines.includes(location.origin)) return lines.join('\n') || '*';
+  return [...lines, location.origin].join('\n');
+}
+function serverPicker() {
+  openSheet(`<h2>Servers</h2><p class="sub">Switch between your Cloudflare Workers.</p>
+  <ul class="rows" style="margin:0 -20px">${S.servers.map((s, i) => `<li class="row" style="cursor:pointer" onclick="useServer(${i});closeSheet()"><i class="dot ${i === S.active ? 'ok' : ''}"></i><div class="grow"><div class="title">${esc(s.name)}</div><div class="meta">${esc(s.url.replace(/^https?:\/\//, ''))}</div></div>${i === S.active ? ic('check').replace('<svg', '<svg width="18" height="18"') : ''}</li>`).join('')}</ul>
+  <div class="foot"><button class="btn" onclick="closeSheet();serverForm()">${ic('plus')}Add server</button></div>`);
+}
+function useServer(i) { S.active = i; S.ov = null; S.ovErr = null; S.lists = {}; S.settings = null; saveServers(); paintTop(); render(); refresh(); }
+function removeServer(i) {
+  if (!confirm(`Remove ${S.servers[i].name} from this device? The Worker itself keeps running.`)) return;
+  S.servers.splice(i, 1); if (S.active >= S.servers.length) S.active = Math.max(0, S.servers.length - 1);
+  saveServers(); S.ov = null; S.lists = {}; S.settings = null; paintTop(); render(); refresh();
+}
+function serverForm(i) {
+  const editing = i != null; const s = editing ? S.servers[i] : { name: '', url: '', key: '' };
+  openSheet(`<h2>${editing ? 'Edit server' : 'Add server'}</h2><p class="sub">The key is checked against the Worker before anything is saved.</p>
+  <label class="field"><span>Name</span><input type="text" name="name" value="${esc(s.name)}" placeholder="Main server"></label>
+  <label class="field"><span>Worker address</span><input type="url" name="url" value="${esc(s.url)}" placeholder="https://relay-relay.yourname.workers.dev" autocapitalize="off"></label>
+  <label class="field"><span>Admin key</span><span class="inline"><input type="password" name="key" value="${esc(s.key)}" autocomplete="off"><button class="mini" type="button" id="peek" aria-label="Show key">${ic('eye')}</button></span><small>Sensitive: anyone with this key can change this server. It is stored only on this device.</small></label>
+  <div class="result" id="srvOut"></div>
+  <div class="foot"><button class="btn ghost" onclick="closeSheet()">Cancel</button><button class="btn primary" id="go">Connect</button></div>`, sh => {
+    sh.querySelector('#peek').onclick = () => { const k = sh.querySelector('[name=key]'); k.type = k.type === 'password' ? 'text' : 'password'; };
+    sh.querySelector('#go').onclick = async e => {
+      let url = val(sh, 'url'); if (url && !/^https?:\/\//.test(url)) url = 'https://' + url;
+      const next = { name: val(sh, 'name') || url.replace(/^https?:\/\//, '').split('.')[0], url: url.replace(/\/+$/, ''), key: val(sh, 'key') };
+      const out = sh.querySelector('#srvOut');
+      if (!next.url || !next.key) return toast('Add the address and the key');
+      busyBtn(e.currentTarget, true);
+      try {
+        const h = await (await fetch(next.url + '/')).json();
+        if (h.name !== 'Relay Relay') throw new Error('That address is not a Relay Relay Worker');
+        await api('overview', {}, next);
+        if (editing) S.servers[i] = next; else { S.servers.push(next); S.active = S.servers.length - 1; }
+        saveServers(); closeSheet(); toast(editing ? 'Server updated' : 'Server connected');
+        S.ov = null; S.lists = {}; S.settings = null; paintTop(); refresh();
+        if (!editing) location.hash = 'overview';
+      } catch (x) { out.classList.add('show'); out.textContent = x.message === 'Failed to fetch' ? 'Could not reach that address. Check it ends in .workers.dev and the Worker is deployed.' : x.message; busyBtn(e.currentTarget, false); }
+    };
+  });
+}
+
+/* ---------- install popup ---------- */
+let deferred;
+const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+$('#installX').innerHTML = ic('x');
+$('#installX').onclick = () => { $('#install').classList.remove('show'); LS.set('installNo', Date.now()); };
+const recentlyDismissed = () => Date.now() - LS.get('installNo', 0) < 7 * 864e5;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; if (!standalone && !recentlyDismissed()) setTimeout(() => $('#install').classList.add('show'), 1500); });
+$('#installGo').onclick = async () => {
+  if (deferred) { deferred.prompt(); await deferred.userChoice; deferred = null; $('#install').classList.remove('show'); }
+  else { $('#install').classList.remove('show'); openSheet(`<h2>Add to Home Screen</h2><p class="sub">On iPhone and iPad, tap the Share button in Safari, then choose Add to Home Screen. Relay Relay will open full screen like an app.</p><div class="foot"><button class="btn primary" onclick="closeSheet()">Got it</button></div>`); }
+};
+if (isIOS && !standalone && !recentlyDismissed()) { $('#installGo').textContent = 'How'; setTimeout(() => $('#install').classList.add('show'), 2000); }
+window.addEventListener('appinstalled', () => { $('#install').classList.remove('show'); toast('Installed'); });
+
+/* ---------- boot ---------- */
+if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+paintNav(); paintTop(); render(); refresh();
+setInterval(() => { if (document.visibilityState === 'visible' && route() === 'overview' && cur()) refresh(); }, 60000);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && cur()) refresh(); });
+</script>
+</body>
+</html>
