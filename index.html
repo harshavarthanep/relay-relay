@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Relay Relay</title>
 <meta name="description" content="Control your Cloudflare relay servers from any device.">
-<meta name="theme-color" content="#F2F4F7" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0D1220" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -14,173 +14,210 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{
-  --paper:#F2F4F7; --surface:#FFFFFF; --ink:#141B2E; --muted:#667089; --line:#E1E5EC;
-  --signal:#2E5BFF; --signal-soft:#E8EEFF; --ok:#12936A; --warn:#B87900; --bad:#D2405A;
-  --shadow:0 1px 0 rgba(20,27,46,.04);
-  --r-card:16px; --r-ctl:10px;
-  --font:"Instrument Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --paper:#F2F2F7; --surface:#FFFFFF; --surface2:#F2F2F7; --ink:#1C1C1E; --muted:#8A8A8E; --line:rgba(60,60,67,.14);
+  --fill:rgba(118,118,128,.12); --signal:#007AFF; --signal-soft:rgba(0,122,255,.12); --on-signal:#fff;
+  --ok:#34C759; --warn:#FF9500; --bad:#FF3B30;
+  --r-card:14px; --r-ctl:10px;
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","Segoe UI",Roboto,Helvetica,Arial,sans-serif;
   color-scheme:light;
 }
 @media (prefers-color-scheme:dark){
-  :root:not([data-theme="light"]){
-    --paper:#0D1220; --surface:#151B2C; --ink:#E9EDF6; --muted:#8A93AA; --line:#242C42;
-    --signal:#7B93FF; --signal-soft:#1D2646; --ok:#3CC796; --warn:#E3A93A; --bad:#F06C84; color-scheme:dark;
+  :root:not([data-theme="light"]):not([data-theme="stealth"]){
+    --paper:#000000; --surface:#1C1C1E; --surface2:#2C2C2E; --ink:#F2F2F7; --muted:#8D8D93; --line:rgba(84,84,88,.55);
+    --fill:rgba(118,118,128,.24); --signal:#0A84FF; --signal-soft:rgba(10,132,255,.18); --ok:#30D158; --warn:#FF9F0A; --bad:#FF453A; color-scheme:dark;
   }
 }
 :root[data-theme="dark"]{
-  --paper:#0D1220; --surface:#151B2C; --ink:#E9EDF6; --muted:#8A93AA; --line:#242C42;
-  --signal:#7B93FF; --signal-soft:#1D2646; --ok:#3CC796; --warn:#E3A93A; --bad:#F06C84; color-scheme:dark;
+  --paper:#000000; --surface:#1C1C1E; --surface2:#2C2C2E; --ink:#F2F2F7; --muted:#8D8D93; --line:rgba(84,84,88,.55);
+  --fill:rgba(118,118,128,.24); --signal:#0A84FF; --signal-soft:rgba(10,132,255,.18); --ok:#30D158; --warn:#FF9F0A; --bad:#FF453A; color-scheme:dark;
+}
+/* Stealth: pure black, no colour except state lights */
+:root[data-theme="stealth"]{
+  --paper:#000000; --surface:#0E0E10; --surface2:#1A1A1D; --ink:#E5E5EA; --muted:#6E6E73; --line:rgba(255,255,255,.08);
+  --fill:rgba(255,255,255,.07); --signal:#E5E5EA; --signal-soft:rgba(255,255,255,.08); --on-signal:#000;
+  --ok:#30D158; --warn:#FF9F0A; --bad:#FF453A; color-scheme:dark;
 }
 :root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 *,*::before,*::after{box-sizing:inherit}
-html{height:100%;-webkit-text-size-adjust:100%}
-body{margin:0;min-height:100%;background:var(--paper);color:var(--ink);font:15px/1.5 var(--font);-webkit-font-smoothing:antialiased}
-button,input,textarea,select{font:inherit;color:inherit}
-a{color:var(--signal)}
+html{height:100%;-webkit-text-size-adjust:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;min-height:100%;background:var(--paper);color:var(--ink);font:16px/1.42 var(--font);letter-spacing:-.01em;-webkit-font-smoothing:antialiased}
+button,input,textarea,select{font:inherit;color:inherit;letter-spacing:inherit}
+a{color:var(--signal);text-decoration:none}
 .num{font-variant-numeric:tabular-nums}
-:focus-visible{outline:2px solid var(--signal);outline-offset:2px;border-radius:6px}
+:focus-visible{outline:2px solid var(--signal);outline-offset:2px;border-radius:8px}
+::selection{background:var(--signal-soft)}
 
 /* shell */
 .shell{display:grid;grid-template-columns:1fr;min-height:100vh}
 .rail{display:none}
-.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;display:flex;align-items:center;gap:10px;padding:12px 16px;background:color-mix(in srgb,var(--paper) 88%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;display:flex;align-items:center;gap:8px;padding:10px 16px;
+  background:color-mix(in srgb,var(--paper) 78%,transparent);-webkit-backdrop-filter:saturate(1.8) blur(20px);backdrop-filter:saturate(1.8) blur(20px)}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:var(--paper)}
-.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px;letter-spacing:-.01em;margin-right:auto}
-.brand svg{width:28px;height:28px}
-.server-pill{display:flex;align-items:center;gap:8px;max-width:58vw;padding:7px 12px;border:1px solid var(--line);border-radius:999px;background:var(--surface);cursor:pointer}
+.brand{display:flex;align-items:center;gap:9px;font-weight:600;font-size:16px;margin-right:auto;letter-spacing:-.02em}
+.brand svg{width:26px;height:26px}
+.brand svg path{stroke:var(--on-signal)}
+main:focus{outline:none}
+.server-pill{display:flex;align-items:center;gap:7px;max-width:56vw;height:34px;padding:0 12px;border:0;border-radius:999px;background:var(--fill);cursor:pointer}
 .server-pill span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:500;font-size:14px}
 .dot{width:8px;height:8px;border-radius:50%;background:var(--muted);flex:none}
 .dot.ok{background:var(--ok)} .dot.bad{background:var(--bad)} .dot.warn{background:var(--warn)}
-.icon-btn{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:var(--surface);cursor:pointer}
-.icon-btn svg{width:18px;height:18px}
-main{padding:4px 16px 110px;max-width:980px;width:100%;margin:0 auto}
-.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;display:grid;grid-template-columns:repeat(5,1fr);padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px));background:color-mix(in srgb,var(--surface) 92%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line)}
-.tab{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;border:0;background:none;color:var(--muted);font-size:11px;font-weight:500;cursor:pointer;border-radius:12px}
-.tab svg{width:22px;height:22px}
+.icon-btn{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;border:0;background:var(--fill);cursor:pointer;color:var(--signal)}
+.icon-btn svg{width:17px;height:17px}
+main{padding:0 16px 120px;max-width:860px;width:100%;margin:0 auto}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;display:grid;grid-template-columns:repeat(5,1fr);padding:5px 6px calc(4px + env(safe-area-inset-bottom,0px));
+  background:color-mix(in srgb,var(--surface) 82%,transparent);-webkit-backdrop-filter:saturate(1.8) blur(20px);backdrop-filter:saturate(1.8) blur(20px);border-top:.5px solid var(--line)}
+.tab{display:flex;flex-direction:column;align-items:center;gap:2px;padding:5px 0;border:0;background:none;color:var(--muted);font-size:10.5px;font-weight:500;cursor:pointer;border-radius:10px}
+.tab svg{width:24px;height:24px}
 .tab[aria-current="page"]{color:var(--signal)}
 @media (min-width:900px){
-  .shell{grid-template-columns:232px 1fr}
-  .rail{display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100vh;padding:22px 14px;border-right:1px solid var(--line);background:var(--surface)}
-  .rail .brand{margin:0 8px 22px}
-  .rail .tab{flex-direction:row;gap:12px;padding:10px 12px;font-size:14.5px;justify-content:flex-start}
-  .rail .tab[aria-current="page"]{background:var(--signal-soft)}
-  .rail .rail-foot{margin-top:auto;color:var(--muted);font-size:12.5px;padding:0 12px}
+  .shell{grid-template-columns:240px 1fr}
+  .rail{display:flex;flex-direction:column;gap:2px;position:sticky;top:0;height:100vh;padding:20px 12px;border-right:.5px solid var(--line);background:var(--surface)}
+  .rail .brand{margin:0 10px 20px}
+  .rail .tab{flex-direction:row;gap:11px;padding:8px 10px;font-size:15px;justify-content:flex-start;color:var(--ink)}
+  .rail .tab svg{width:20px;height:20px;color:var(--signal)}
+  .rail .tab[aria-current="page"]{background:var(--signal);color:var(--on-signal)}
+  .rail .tab[aria-current="page"] svg{color:var(--on-signal)}
+  .rail .rail-foot{margin-top:auto;color:var(--muted);font-size:12px;padding:0 10px}
   .tabs{display:none}
   .top .brand{visibility:hidden}
-  main{padding:8px 32px 60px}
+  main{padding:0 40px 64px}
 }
 
 /* type */
-h1{font-size:28px;line-height:1.15;letter-spacing:-.02em;margin:12px 0 4px;font-weight:700}
-h2{font-size:16px;margin:0;font-weight:600;letter-spacing:-.005em}
-.sub{color:var(--muted);margin:0 0 18px;max-width:62ch}
+h1{font-size:34px;line-height:1.12;letter-spacing:-.03em;margin:6px 0 4px;font-weight:700}
+h2{font-size:17px;margin:0;font-weight:600;letter-spacing:-.02em}
+.sub{color:var(--muted);margin:0 0 22px;max-width:60ch;font-size:15px}
 .muted{color:var(--muted)}
 .small{font-size:13px}
+.section-title{font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.02em;margin:26px 16px 7px;font-weight:400}
+.section-note{font-size:13px;color:var(--muted);margin:7px 16px 0;line-height:1.38}
 
-/* layout */
-.grid{display:grid;gap:14px}
-@media (min-width:720px){.grid.two{grid-template-columns:1.15fr 1fr}}
-.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card);box-shadow:var(--shadow);overflow:hidden}
-.card-head{display:flex;align-items:center;gap:10px;padding:16px 18px 6px}
+/* grouped lists */
+.grid{display:grid;gap:16px}
+@media (min-width:720px){.grid.two{grid-template-columns:1fr 1fr}}
+.card{background:var(--surface);border-radius:var(--r-card);overflow:hidden}
+.card-head{display:flex;align-items:center;gap:8px;padding:14px 16px 6px}
 .card-head h2{margin-right:auto}
-.card-body{padding:8px 18px 18px}
+.card-body{padding:6px 16px 16px}
 .rows{list-style:none;margin:0;padding:0}
-.row{display:flex;align-items:center;gap:12px;padding:12px 18px;border-top:1px solid var(--line);min-height:54px}
-.row:first-child{border-top:0}
+.row{display:flex;align-items:center;gap:12px;padding:10px 16px;min-height:52px;position:relative}
+.row+.row::before,.kv+.kv::before,.use-row+.use-row::before{content:"";position:absolute;left:16px;right:0;top:0;border-top:.5px solid var(--line)}
 .row .grow{flex:1;min-width:0}
-.row .title{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .title{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:flex;align-items:center;gap:6px}
 .row .meta{color:var(--muted);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.row .acts{display:flex;gap:6px;flex:none}
-.kv{display:flex;justify-content:space-between;gap:12px;padding:11px 18px;border-top:1px solid var(--line)}
-.kv:first-child{border-top:0}
-.kv span:first-child{color:var(--muted)}
-.empty{padding:22px 18px;color:var(--muted)}
+.row .acts{display:flex;gap:2px;flex:none}
+.thumb{width:44px;height:44px;border-radius:9px;object-fit:cover;background:var(--fill);flex:none}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:12px 16px;position:relative}
+.kv span:first-child{color:var(--ink)}
+.kv span:last-child{color:var(--muted);text-align:right}
+.empty{padding:20px 16px;color:var(--muted);font-size:15px}
 .empty b{color:var(--ink);font-weight:600}
 
 /* controls */
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--surface);font-weight:600;font-size:14px;cursor:pointer;white-space:nowrap}
-.btn svg{width:17px;height:17px}
-.btn.primary{background:var(--signal);border-color:var(--signal);color:#fff}
-.btn.ghost{border-color:transparent;background:transparent}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:38px;padding:0 16px;border-radius:999px;border:0;background:var(--fill);color:var(--signal);font-weight:600;font-size:15px;cursor:pointer;white-space:nowrap;transition:transform .12s,opacity .12s}
+.btn:active{transform:scale(.97)}
+.btn svg{width:16px;height:16px}
+.btn.primary{background:var(--signal);color:var(--on-signal)}
+.btn.ghost{background:transparent}
 .btn.danger{color:var(--bad)}
-.btn.sm{height:34px;padding:0 12px;font-size:13px}
-.btn[disabled]{opacity:.55;cursor:default}
-.mini{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;border:0;background:transparent;color:var(--muted);cursor:pointer}
-.mini:hover{background:var(--paper);color:var(--ink)}
+.btn.sm{height:30px;padding:0 12px;font-size:14px}
+.btn.block{display:flex;width:100%;height:46px;border-radius:12px}
+.btn[disabled]{opacity:.45;cursor:default}
+.mini{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;border:0;background:transparent;color:var(--signal);cursor:pointer}
+.mini:hover{background:var(--fill)}
 .mini svg{width:17px;height:17px}
+.mini.danger{color:var(--bad)}
 label.field{display:grid;gap:6px;margin-bottom:14px}
-label.field>span{font-size:13px;font-weight:600}
-label.field>small{color:var(--muted);font-size:12.5px;margin-top:-2px}
-input[type=text],input[type=url],input[type=password],input[type=number],textarea,select{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r-ctl);background:var(--paper);outline:0;font-size:15px}
-input:focus,textarea:focus,select:focus{border-color:var(--signal);box-shadow:0 0 0 3px var(--signal-soft)}
-textarea{min-height:110px;resize:vertical;line-height:1.45}
-textarea.code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px}
+label.field>span{font-size:13px;color:var(--muted)}
+label.field>small{color:var(--muted);font-size:12.5px;margin-top:-1px;line-height:1.35}
+input[type=text],input[type=url],input[type=password],input[type=number],input[type=datetime-local],input[type=search],textarea,select{width:100%;padding:10px 12px;border:0;border-radius:var(--r-ctl);background:var(--fill);outline:0;font-size:16px;min-height:42px}
+input:focus,textarea:focus,select:focus{box-shadow:0 0 0 3px var(--signal-soft)}
+input[type=color]{width:42px;height:42px;padding:0;border:0;border-radius:10px;background:none;cursor:pointer}
+textarea{min-height:96px;resize:vertical;line-height:1.42}
+textarea.code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13.5px}
 .inline{display:flex;gap:8px;align-items:center}
-.inline input{flex:1}
-.switch{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:10px 0;cursor:pointer}
-.switch input{appearance:none;-webkit-appearance:none;width:44px;height:26px;border-radius:999px;background:var(--line);position:relative;flex:none;cursor:pointer;transition:background .15s}
-.switch input::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2);transition:transform .15s}
-.switch input:checked{background:var(--signal)}
-.switch input:checked::after{transform:translateX(18px)}
-.seg{display:inline-flex;padding:3px;border-radius:999px;background:var(--surface);border:1px solid var(--line);margin-bottom:14px}
-.seg button{border:0;background:none;padding:7px 14px;border-radius:999px;font-weight:600;font-size:13.5px;color:var(--muted);cursor:pointer}
-.seg button[aria-pressed="true"]{background:var(--signal-soft);color:var(--signal)}
-.badge{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:999px;background:var(--paper);border:1px solid var(--line);font-size:12px;font-weight:500;color:var(--muted);white-space:nowrap}
-.badge.on{color:var(--ok)} .badge.off{color:var(--bad)}
-.result{margin-top:12px;padding:12px;border-radius:var(--r-ctl);background:var(--paper);font-size:13px;white-space:pre-wrap;word-break:break-word;max-height:240px;overflow:auto;display:none}
+.inline>input,.inline>select{flex:1}
+.switch{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:9px 0;cursor:pointer}
+.switch input{appearance:none;-webkit-appearance:none;width:51px;height:31px;border-radius:999px;background:var(--fill);position:relative;flex:none;cursor:pointer;transition:background .2s;margin:0}
+.switch input::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.18);transition:transform .22s cubic-bezier(.3,.7,.3,1)}
+.switch input:checked{background:var(--ok)}
+.switch input:checked::after{transform:translateX(20px)}
+.switch input:disabled{opacity:.45}
+.seg{display:inline-flex;padding:2px;border-radius:10px;background:var(--fill);margin-bottom:16px;max-width:100%;overflow-x:auto}
+.seg button{border:0;background:none;padding:6px 14px;border-radius:8px;font-weight:500;font-size:14px;color:var(--ink);cursor:pointer;white-space:nowrap}
+.seg button[aria-pressed="true"]{background:var(--surface);box-shadow:0 1px 4px rgba(0,0,0,.12);font-weight:600}
+:root[data-theme="stealth"] .seg button[aria-pressed="true"],:root[data-theme="dark"] .seg button[aria-pressed="true"]{background:var(--surface2)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .seg button[aria-pressed="true"]{background:var(--surface2)}}
+.seg.full{display:flex}.seg.full button{flex:1}
+.badge{display:inline-flex;align-items:center;height:20px;padding:0 7px;border-radius:6px;background:var(--fill);font-size:11.5px;font-weight:600;color:var(--muted);white-space:nowrap;letter-spacing:0}
+.badge.on{color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,transparent)}
+.badge.off{color:var(--bad);background:color-mix(in srgb,var(--bad) 14%,transparent)}
+.badge.warn{color:var(--warn);background:color-mix(in srgb,var(--warn) 16%,transparent)}
+.result{margin-top:12px;padding:12px;border-radius:var(--r-ctl);background:var(--fill);font-size:13px;white-space:pre-wrap;word-break:break-word;max-height:240px;overflow:auto;display:none}
 .result.show{display:block}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.stat{flex:1;min-width:120px;padding:12px 14px;border-radius:12px;background:var(--fill)}
+.stat b{display:block;font-size:22px;letter-spacing:-.02em}
+.stat span{font-size:12.5px;color:var(--muted)}
+.slides-edit{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin-bottom:8px}
+.slide-ed{position:relative;border-radius:10px;overflow:hidden;background:var(--fill);aspect-ratio:4/3}
+.slide-ed img{width:100%;height:100%;object-fit:cover;display:block}
+.slide-ed .mini{position:absolute;top:4px;right:4px;width:26px;height:26px;background:rgba(0,0,0,.55);color:#fff}
+.slide-ed .mini svg{width:13px;height:13px}
+.slide-ed .n{position:absolute;left:6px;bottom:5px;font-size:11px;color:#fff;background:rgba(0,0,0,.5);padding:1px 6px;border-radius:5px}
 
 /* the dial */
-.dial-wrap{display:grid;place-items:center;padding:8px 18px 18px}
-.dial{position:relative;width:min(280px,72vw);aspect-ratio:1}
+.dial-wrap{display:grid;place-items:center;padding:4px 16px 16px}
+.dial{position:relative;width:min(260px,70vw);aspect-ratio:1}
 .dial svg{width:100%;height:100%;display:block}
-.dial .tick{stroke:var(--line);stroke-width:3;stroke-linecap:round}
+.dial .tick{stroke:var(--fill);stroke-width:3;stroke-linecap:round}
 .dial .tick.lit{stroke:var(--signal)}
 .dial .tick.lit.warn{stroke:var(--warn)}
 .dial .tick.lit.bad{stroke:var(--bad)}
 .dial-center{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
-.dial-num{font-size:clamp(34px,9vw,46px);font-weight:700;letter-spacing:-.03em;line-height:1}
-.dial-of{color:var(--muted);font-size:13.5px;margin-top:6px}
-.dial-foot{display:flex;justify-content:center;gap:18px;flex-wrap:wrap;color:var(--muted);font-size:13px;margin-top:4px}
+.dial-num{font-size:clamp(34px,9vw,44px);font-weight:700;letter-spacing:-.04em;line-height:1}
+.dial-of{color:var(--muted);font-size:13px;margin-top:6px}
+.dial-foot{display:flex;justify-content:center;gap:16px;flex-wrap:wrap;color:var(--muted);font-size:13px;margin-top:2px}
 .dial-foot b{color:var(--ink);font-weight:600}
 @media (prefers-reduced-motion:no-preference){
   .dial .tick.lit{animation:light .5s ease-out both;animation-delay:calc(var(--i) * 8ms)}
-  @keyframes light{from{stroke:var(--line)}}
+  @keyframes light{from{stroke:var(--fill)}}
+  main>*{animation:rise .35s cubic-bezier(.2,.8,.2,1) both}
+  @keyframes rise{from{opacity:0;transform:translateY(6px)}}
 }
-.bars{display:flex;align-items:flex-end;gap:5px;height:120px;padding:6px 18px 0}
-.bars div{flex:1;border-radius:5px 5px 2px 2px;background:var(--signal-soft);min-height:3px;position:relative}
+.bars{display:flex;align-items:flex-end;gap:5px;height:116px;padding:6px 16px 0}
+.bars div{flex:1;border-radius:4px;background:var(--fill);min-height:3px}
 .bars div.today{background:var(--signal)}
-.bar-labels{display:flex;justify-content:space-between;padding:6px 18px 16px;color:var(--muted);font-size:12px}
-.use-row{display:grid;grid-template-columns:1fr auto;gap:4px 12px;padding:10px 18px;border-top:1px solid var(--line)}
-.use-row:first-child{border-top:0}
-.use-row .track{grid-column:1/-1;height:5px;border-radius:5px;background:var(--paper);overflow:hidden}
-.use-row .track i{display:block;height:100%;background:var(--signal);border-radius:5px}
+.bar-labels{display:flex;justify-content:space-between;padding:6px 16px 14px;color:var(--muted);font-size:12px}
+.use-row{display:grid;grid-template-columns:1fr auto;gap:5px 12px;padding:10px 16px;position:relative}
+.use-row span:last-child{color:var(--muted)}
+.use-row .track{grid-column:1/-1;height:4px;border-radius:4px;background:var(--fill);overflow:hidden}
+.use-row .track i{display:block;height:100%;background:var(--signal);border-radius:4px}
 
 /* sheet */
-.scrim{position:fixed;inset:0;z-index:50;background:rgba(10,14,26,.42);display:none;align-items:flex-end;justify-content:center}
+.scrim{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.38);display:none;align-items:flex-end;justify-content:center}
 .scrim.open{display:flex}
-.sheet{width:100%;max-width:560px;max-height:calc(100% - 40px);overflow:auto;background:var(--surface);border-radius:20px 20px 0 0;padding:8px 20px calc(20px + env(safe-area-inset-bottom,0px))}
-.sheet .grab{width:40px;height:5px;border-radius:5px;background:var(--line);margin:4px auto 12px}
-.sheet h2{font-size:19px;margin-bottom:4px}
-.sheet .sub{margin-bottom:16px}
-.sheet .foot{display:flex;gap:10px;justify-content:flex-end;margin-top:6px;position:sticky;bottom:calc(-20px - env(safe-area-inset-bottom,0px));background:var(--surface);padding:10px 0}
-@media (min-width:640px){.scrim{align-items:center}.sheet{border-radius:20px;padding:12px 24px 22px}.sheet .grab{display:none}}
-@media (prefers-reduced-motion:no-preference){.scrim.open .sheet{animation:up .22s cubic-bezier(.2,.8,.2,1)}@keyframes up{from{transform:translateY(24px);opacity:0}}}
+.sheet{width:100%;max-width:580px;max-height:calc(100% - 30px);overflow:auto;background:var(--surface);border-radius:14px 14px 0 0;padding:6px 20px calc(20px + env(safe-area-inset-bottom,0px));overscroll-behavior:contain}
+:root[data-theme="stealth"] .sheet{background:var(--surface2)}
+.sheet .grab{width:36px;height:5px;border-radius:3px;background:var(--fill);margin:4px auto 12px}
+.sheet h2{font-size:22px;margin-bottom:4px;letter-spacing:-.02em}
+.sheet .sub{margin-bottom:18px}
+.sheet .foot{display:flex;gap:10px;justify-content:flex-end;margin-top:6px;position:sticky;bottom:calc(-20px - env(safe-area-inset-bottom,0px));background:var(--surface);padding:12px 0}
+:root[data-theme="stealth"] .sheet .foot{background:var(--surface2)}
+@media (min-width:640px){.scrim{align-items:center}.sheet{border-radius:16px;padding:12px 24px 22px}.sheet .grab{display:none}}
+@media (prefers-reduced-motion:no-preference){.scrim.open{animation:fade .2s}.scrim.open .sheet{animation:up .34s cubic-bezier(.2,.9,.25,1)}@keyframes up{from{transform:translateY(40px);opacity:0}}@keyframes fade{from{background:transparent}}}
 
 /* toast + install */
-.toast{position:fixed;left:50%;bottom:calc(86px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:60;background:var(--ink);color:var(--paper);padding:10px 16px;border-radius:999px;font-size:14px;font-weight:500;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw;text-align:center}
-.toast.show{opacity:1}
+.toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom,0px));transform:translate(-50%,8px);z-index:60;background:color-mix(in srgb,var(--ink) 88%,transparent);color:var(--paper);padding:10px 16px;border-radius:999px;font-size:14px;font-weight:500;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;max-width:90vw;text-align:center;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.toast.show{opacity:1;transform:translate(-50%,0)}
 @media (min-width:900px){.toast{bottom:28px}}
-.install{position:fixed;z-index:55;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom,0px));max-width:420px;margin:0 auto;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px;display:none;gap:12px;align-items:center;box-shadow:0 12px 32px rgba(10,14,26,.18)}
+.install{position:fixed;z-index:55;left:12px;right:12px;bottom:calc(90px + env(safe-area-inset-bottom,0px));max-width:420px;margin:0 auto;background:var(--surface);border-radius:18px;padding:12px;display:none;gap:12px;align-items:center;box-shadow:0 12px 36px rgba(0,0,0,.22)}
 .install.show{display:flex}
 .install img{width:44px;height:44px;border-radius:11px}
-.install .grow{flex:1;font-size:13.5px}
-.install b{display:block;font-size:15px}
+.install .grow{flex:1;font-size:13.5px;color:var(--muted)}
+.install b{display:block;font-size:15px;color:var(--ink)}
 @media (min-width:900px){.install{left:auto;right:24px;bottom:24px}}
 .spin{animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
 .hide{display:none!important}
@@ -245,7 +282,7 @@ const VIEWS = [
   { id: 'overview', label: 'Overview', icon: 'gauge' },
   { id: 'relays', label: 'Relays', icon: 'relay' },
   { id: 'publish', label: 'Publish', icon: 'publish' },
-  { id: 'alerts', label: 'Alerts', icon: 'bell' },
+  { id: 'alerts', label: 'Engage', icon: 'bell' },
   { id: 'settings', label: 'Settings', icon: 'gear' }
 ];
 const $ = s => document.querySelector(s);
@@ -365,6 +402,8 @@ function dial(used, limit) {
 
 const KIND = k => {
   if (k.startsWith('relay:')) return 'Relay ' + k.slice(6);
+  if (k.startsWith('page:rrv-')) return 'Promotion views';
+  if (k.startsWith('page:rrc-')) return 'Promotion taps';
   if (k.startsWith('page:')) return 'Page ' + k.slice(5);
   return ({ proxy: 'Open proxy', saavn: 'JioSaavn', link: 'Short links', data: 'App data', feed: 'App announcements', admin: 'This control app', health: 'Health checks', cron: 'Scheduled checks', 'not-found': 'Unknown addresses', other: 'Other' })[k] || k;
 };
@@ -376,7 +415,9 @@ function vOverview(el) {
   const a = o.analytics && !o.analytics.error ? o.analytics : null;
   const used = a ? a.accountRequests : o.requestsToday;
   const max = Math.max(1, ...o.days.map(d => d.n));
-  const topKind = Math.max(1, ...o.kinds.map(k => k.n));
+  const mk = {}; o.kinds.forEach(k => { const l = KIND(k.kind); mk[l] = (mk[l] || 0) + k.n; });
+  const kinds = Object.entries(mk).sort((x, y) => y[1] - x[1]).map(([label, n]) => ({ label, n }));
+  const topKind = Math.max(1, ...kinds.map(k => k.n));
   const c = o.counts || {};
   el.innerHTML = `
   <h1>${esc(cur().name)}</h1>
@@ -400,7 +441,7 @@ function vOverview(el) {
   <div class="grid two" style="margin-top:14px">
     <section class="card">
       <div class="card-head"><h2>What used it today</h2></div>
-      ${o.kinds.length ? o.kinds.slice(0, 10).map(k => `<div class="use-row"><span>${esc(KIND(k.kind))}</span><span class="num">${fmt(k.n)}</span><div class="track"><i style="width:${k.n / topKind * 100}%"></i></div></div>`).join('') : `<div class="empty">Nothing yet today.</div>`}
+      ${kinds.length ? kinds.slice(0, 10).map(k => `<div class="use-row"><span>${esc(k.label)}</span><span class="num">${fmt(k.n)}</span><div class="track"><i style="width:${k.n / topKind * 100}%"></i></div></div>`).join('') : `<div class="empty">Nothing yet today.</div>`}
     </section>
     <section class="card">
       <div class="card-head"><h2>Server</h2></div>
@@ -525,6 +566,7 @@ async function vPublish(el) {
   el.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { S.pubTab = b.dataset.tab; render(); });
   let items; try { items = await list(t); } catch (e) { $('#pubCard').innerHTML = `<div class="empty">${esc(e.message)}</div>`; return; }
   const card = $('#pubCard');
+  if (t === 'sites') items = items.filter(x => !/^rr[vc]-/.test(x.slug));
   if (t === 'sites') card.innerHTML = `<div class="card-head"><h2>Pages</h2><button class="btn sm primary" onclick="siteForm()">${ic('plus')}New page</button></div>
     ${items.length ? `<ul class="rows">${items.map(s => { const u = base() + '/s/' + s.slug; return `<li class="row"><div class="grow"><div class="title">${esc(s.slug)}</div><div class="meta">${bytes(s.size)}, updated ${ago(s.updated)}</div></div><div class="acts"><a class="mini" href="${esc(u)}" target="_blank" rel="noopener" aria-label="Open">${ic('open')}</a><button class="mini" aria-label="Copy address" onclick="copy('${esc(u)}')">${ic('copy')}</button><button class="mini" aria-label="Edit" onclick="siteForm('${esc(s.slug)}')">${ic('edit')}</button><button class="mini" aria-label="Delete" onclick="del('sites','${esc(s.slug)}')">${ic('trash')}</button></div></li>`; }).join('')}</ul>`
     : `<div class="empty"><b>No pages yet.</b><br>Paste or upload one HTML file with its CSS, scripts and images inside it, up to about 1.9 MB. For full multi-page sites, GitHub Pages is still the better home.</div>`}`;
@@ -585,116 +627,244 @@ async function storeForm(k) {
   });
 }
 
-/* ---------- alerts ---------- */
+/* ---------- engage: messages, promotions, monitors ---------- */
+const DEFAULT_SERVER = 'https://relay-relay.harshavarthan-e.workers.dev';
+const DEFAULT_APPS = [
+  { id: 'tunetune', accent: '#fa2d48' }, { id: 'zenpdf', accent: '#0a84ff' }, { id: 'beambeam', accent: '#0a84ff' },
+  { id: 'nodalis', accent: '#0a84ff' }, { id: 'shelfshelf', accent: '#0a84ff' }
+];
+const appList = () => { const a = LS.get('apps', null); return Array.isArray(a) && a.length ? a : DEFAULT_APPS; };
+const appCfg = id => ({ delay: 300, every: 60, accent: '#0a84ff', ...(appList().find(a => a.id === id) || { id }) });
+const curApp = () => LS.get('app', 'tunetune');
+const STYLE_NAMES = { popup: 'Pop-up', sheet: 'Bottom sheet', banner: 'Slim banner' };
+const FREQ_NAMES = { once: 'Once per person', daily: 'Once a day', always: 'Every app open' };
+const toLocalInput = (s, end) => { s = String(s || ''); if (!s) return ''; if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s + (end ? 'T23:59' : 'T00:00'); return s.slice(0, 16); };
+const whenMs = (s, end) => { s = String(s || ''); if (!s) return null; if (/^\d{4}-\d{2}-\d{2}$/.test(s)) s += end ? 'T23:59:59' : 'T00:00:00'; const t = new Date(s).getTime(); return isNaN(t) ? null : t; };
+function promoStatus(p) {
+  if (p.active === false) return ['Off', ''];
+  const a = whenMs(p.start), b = whenMs(p.end, true), now = Date.now();
+  if (a && now < a) return ['Scheduled', 'warn'];
+  if (b && now > b) return ['Ended', 'off'];
+  return ['Live', 'on'];
+}
+const todayHits = kind => ((S.ov && S.ov.kinds) || []).filter(k => k.kind === kind).reduce((s, k) => s + k.n, 0);
+function preview(kind, data, app) {
+  if (!window.RelayNotice || !window.RelayNotice.preview) return toast('Preview needs relay-notice.js next to this page');
+  window.RelayNotice.preview(kind, { ...data, _accent: appCfg(app).accent });
+}
+
 async function vAlerts(el) {
-  el.innerHTML = `<h1>Alerts</h1><p class="sub">Send announcements to your apps and your phone, and get told when a website goes down.</p><div class="card"><div class="empty">Loading…</div></div>`;
-  let set, notices, mons;
-  let promo = null;
-  try { [set, notices, mons, promo] = await Promise.all([settings(), list('notices'), list('monitors'), api('get', { type: 'store', id: PROMO_KEY }).then(d => { try { return d.item ? JSON.parse(d.item.v) : null; } catch (e) { return null; } }).catch(() => null)]); } catch (e) { el.querySelector('.card').innerHTML = `<div class="empty">${esc(e.message)}</div>`; return; }
-  const ch = [['feed', 'Apps (announcements feed)', true], ['ntfy', 'Phone and desktop (ntfy)', !!set.ntfyTopic], ['telegram', 'Telegram', !!(set.telegramToken && set.telegramChat)], ['discord', 'Discord', !!set.discordWebhook]];
-  el.innerHTML = `<h1>Alerts</h1><p class="sub">Send announcements to your apps and your phone, and get told when a website goes down.</p>
-  <div class="grid two">
-    <section class="card"><div class="card-head"><h2>Send a notification</h2></div><div class="card-body" id="compose">
-      <label class="field"><span>App</span><input type="text" name="app" value="tunetune" placeholder="all"><small>Apps reading /feed/tunetune see it. Use <b>all</b> for every app.</small></label>
-      <label class="field"><span>Title</span><input type="text" name="title" placeholder="New songs added"></label>
-      <label class="field"><span>Message</span><textarea name="body" rows="3" placeholder="Fresh Tamil and Hindi playlists are live."></textarea></label>
-      <label class="field"><span>Link (optional)</span><input type="url" name="url" placeholder="https://…"></label>
-      ${ch.map(([k, n, on]) => `<label class="switch"><span>${n}${on ? '' : '<br><span class="muted small">Set it up in Settings first.</span>'}</span><input type="checkbox" name="ch_${k}" ${on ? 'checked' : 'disabled'}></label>`).join('')}
-      <button class="btn primary" id="send" style="margin-top:8px">${ic('bell')}Send notification</button>
-      <div class="result" id="sendOut"></div>
-    </div></section>
-    <section class="card"><div class="card-head"><h2>Sent</h2></div>
-      ${notices.length ? `<ul class="rows">${notices.slice(0, 20).map(n => `<li class="row"><div class="grow"><div class="title">${esc(n.title || n.body)}</div><div class="meta">${esc(n.app)}, ${ago(n.created)}</div></div><div class="acts"><button class="mini" aria-label="Delete" onclick="del('notices',${n.id},'this notification')">${ic('trash')}</button></div></li>`).join('')}</ul>` : `<div class="empty">Nothing sent yet.</div>`}
-    </section>
-  </div>
-  <section class="card" style="margin-top:14px">
-    <div class="card-head"><h2>Website monitors</h2><button class="btn sm" id="checkNow">${ic('refresh')}Check now</button><button class="btn sm primary" onclick="monForm()">${ic('plus')}Add</button></div>
-    ${mons.length ? `<ul class="rows">${mons.map(m => { const up = m.status >= 200 && m.status < 400; return `<li class="row"><i class="dot ${m.checked ? (up ? 'ok' : 'bad') : ''}"></i><div class="grow"><div class="title">${esc(m.name)}</div><div class="meta">${m.checked ? (up ? `Up, ${m.ms} ms` : `Down (${m.status || 'no answer'})`) + ', checked ' + ago(m.checked) : 'Not checked yet'}</div></div><div class="acts"><button class="mini" aria-label="Edit" onclick='monForm(${esc(JSON.stringify(m))})'>${ic('edit')}</button><button class="mini" aria-label="Delete" onclick="del('monitors',${m.id},'${esc(m.name)}')">${ic('trash')}</button></div></li>`; }).join('')}</ul>`
-    : `<div class="empty"><b>No monitors yet.</b><br>Add your sites and apps. With the scheduled check on, each is tested every 30 minutes and you get a notification when one goes down or comes back.</div>`}
-  </section>
-  ${promoHTML(promo)}`;
-  promoWire(promo);
+  const tab = S.engTab || 'messages';
+  let app = curApp(); if (tab === 'promos' && app === 'all') app = appList()[0].id;
+  el.innerHTML = `<h1>Engage</h1><p class="sub">Messages and promotions inside your apps, and alerts when a website goes down.</p>
+  <div class="seg full" role="group">${[['messages', 'Messages'], ['promos', 'Promotions'], ['monitors', 'Monitors']].map(([k, n]) => `<button aria-pressed="${tab === k}" data-eng="${k}">${n}</button>`).join('')}</div>
+  ${tab !== 'monitors' ? `<div class="card"><div class="row"><div class="grow"><div class="title">App</div></div>
+    <select id="appPick" style="width:auto;min-width:150px">${appList().map(a => `<option value="${esc(a.id)}" ${a.id === app ? 'selected' : ''}>${esc(a.id)}</option>`).join('')}${tab === 'messages' ? `<option value="all" ${app === 'all' ? 'selected' : ''}>All apps</option>` : ''}</select></div></div>` : ''}
+  <div id="engBody"><div class="card" style="margin-top:16px"><div class="empty">Loading…</div></div></div>`;
+  el.querySelectorAll('[data-eng]').forEach(b => b.onclick = () => { S.engTab = b.dataset.eng; render(); });
+  const pick = $('#appPick'); if (pick) pick.onchange = () => { LS.set('app', pick.value); render(); };
+  const box = $('#engBody');
+  try {
+    if (tab === 'messages') await engMessages(box, app);
+    else if (tab === 'promos') await engPromos(box, app);
+    else await engMonitors(box);
+  } catch (e) { box.innerHTML = `<div class="card" style="margin-top:16px"><div class="empty">${esc(e.message)}</div></div>`; }
+}
+
+/* ----- messages ----- */
+async function engMessages(box, app) {
+  const [set, notices] = await Promise.all([settings(), list('notices')]);
+  const ch = [['feed', 'Inside the app', true], ['ntfy', 'Phone and desktop (ntfy)', !!set.ntfyTopic], ['telegram', 'Telegram', !!(set.telegramToken && set.telegramChat)], ['discord', 'Discord', !!set.discordWebhook]];
+  const mine = notices.filter(n => app === 'all' || n.app === app || n.app === 'all');
+  box.innerHTML = `
+  <div class="section-title">New message${app === 'all' ? ' to every app' : ' in ' + esc(app)}</div>
+  <div class="card"><div class="card-body" id="compose" style="padding-top:14px">
+    <label class="field"><span>Title</span><input type="text" name="title" placeholder="New songs added" maxlength="120"></label>
+    <label class="field"><span>Message</span><textarea name="body" rows="3" placeholder="Fresh Tamil and Hindi playlists are live." maxlength="2000"></textarea></label>
+    <label class="field" style="margin-bottom:6px"><span>Link (optional)</span><input type="url" name="url" placeholder="https://…"></label>
+    ${ch.map(([k, n, on]) => `<label class="switch"><span>${n}${on ? '' : '<br><span class="muted small">Set it up in Settings first</span>'}</span><input type="checkbox" name="ch_${k}" ${on && k !== 'telegram' && k !== 'discord' ? 'checked' : ''} ${on ? '' : 'disabled'}></label>`).join('')}
+    <div style="display:flex;gap:8px;margin-top:10px"><button class="btn" id="mPrev">${ic('eye')}Preview</button><button class="btn primary" id="send" style="flex:1">Send</button></div>
+    <div class="result" id="sendOut"></div>
+  </div></div>
+  <p class="section-note">People see it at the top of the app the next time they open it. Up to 3 unseen messages show one after another.</p>
+  <div class="section-title">Sent</div>
+  <div class="card">${mine.length ? `<ul class="rows">${mine.slice(0, 30).map(n => `<li class="row"><div class="grow"><div class="title">${esc(n.title || n.body)}</div><div class="meta">${esc(n.app === 'all' ? 'All apps' : n.app)}, ${ago(n.created)}${n.body && n.title ? ' — ' + esc(n.body) : ''}</div></div><div class="acts"><button class="mini" aria-label="Preview" data-pv="${n.id}">${ic('eye')}</button><button class="mini danger" aria-label="Delete" onclick="del('notices',${n.id},'this message')">${ic('trash')}</button></div></li>`).join('')}</ul>` : `<div class="empty">Nothing sent yet.</div>`}</div>`;
+  const c = $('#compose');
+  const draft = () => ({ title: val(c, 'title'), body: val(c, 'body'), url: val(c, 'url') });
+  $('#mPrev').onclick = () => { const d = draft(); if (!d.title && !d.body) return toast('Write a title or a message'); preview('notice', d, app === 'all' ? appList()[0].id : app); };
+  box.querySelectorAll('[data-pv]').forEach(b => b.onclick = () => { const n = notices.find(x => String(x.id) === b.dataset.pv); n && preview('notice', n, n.app === 'all' ? appList()[0].id : n.app); });
   $('#send').onclick = async e => {
-    const c = $('#compose'); const out = $('#sendOut');
+    const d = draft(); if (!d.title && !d.body) return toast('Write a title or a message');
+    if (d.url && !/^https:\/\//.test(d.url)) return toast('The link must start with https://');
     busyBtn(e.currentTarget, true);
     try {
-      const r = await api('notify', { app: val(c, 'app') || 'all', title: val(c, 'title'), body: val(c, 'body'), url: val(c, 'url'), channels: Object.fromEntries(ch.map(([k]) => [k, val(c, 'ch_' + k)])) });
-      out.classList.add('show'); out.textContent = Object.entries(r.results).map(([k, v]) => `${k}: ${v}`).join('\n') || 'No channel was selected.';
-      toast('Notification sent'); delete S.lists.notices;
-    } catch (x) { toast(x.message); }
-    busyBtn(e.currentTarget, false);
+      const r = await api('notify', { app, ...d, channels: Object.fromEntries(ch.map(([k]) => [k, val(c, 'ch_' + k)])) });
+      const names = { feed: 'Inside the app', ntfy: 'ntfy', telegram: 'Telegram', discord: 'Discord' };
+      toast('Message sent'); delete S.lists.notices;
+      const out = Object.entries(r.results).map(([k, v]) => `${names[k] || k}: ${v}`).join('\n') || 'No channel was selected.';
+      await engMessages(box, app); const o = $('#sendOut'); if (o) { o.classList.add('show'); o.textContent = out; }
+    } catch (x) { toast(x.message); busyBtn(e.currentTarget, false); }
   };
-  $('#checkNow').onclick = async e => { busyBtn(e.currentTarget, true); try { S.lists.monitors = (await api('check')).items; toast('Checked'); render(); } catch (x) { toast(x.message); busyBtn(e.currentTarget, false); } };
 }
-/* ---------- promotion pop-up (saved as App data, read by Tune Tune) ---------- */
-const PROMO_KEY = 'tunetune/promo';
-function promoHTML(p) {
-  p = p || { cta: 'Learn more', freq: 'once' };
-  const live = p.active && (!p.end || new Date().toISOString().slice(0, 10) <= p.end);
-  return `<section class="card" style="margin-top:14px">
-    <div class="card-head"><h2>Promotion pop-up</h2><span class="badge ${live ? 'on' : ''}">${live ? 'Live in Tune Tune' : 'Off'}</span></div>
-    <div class="card-body" id="promoBox">
-      <p class="muted small" style="margin-top:0">A pop-up with a picture that opens in Tune Tune, labelled “Sponsored”. Use it to promote a brand, an offer or your own apps.</p>
-      <label class="field"><span>Picture</span>
-        <span class="inline"><input type="url" name="pImageUrl" placeholder="Paste an image link (https://…)" value="${esc(/^https:/.test(p.image || '') ? p.image : '')}"><label class="btn sm" style="flex:none">${ic('publish')}Upload<input type="file" id="pFile" accept="image/*" hidden></label></span>
-        <small>Uploads are shrunk automatically. A wide picture (about 4:3) looks best.</small></label>
-      <div id="pPrev" style="${p.image ? '' : 'display:none;'}margin:-4px 0 14px"><img id="pImg" src="${esc(p.image || '')}" alt="" style="max-width:220px;max-height:160px;border-radius:12px;display:block"><button class="btn sm ghost" type="button" id="pNoImg" style="padding:0;margin-top:6px">Remove picture</button></div>
-      <label class="field"><span>Brand name</span><input type="text" name="pSponsor" value="${esc(p.sponsor || '')}" placeholder="SOIL Sweets & Savouries"><small>Shown as “Sponsored by …”. Leave empty to show only “Sponsored”.</small></label>
-      <label class="field"><span>Title</span><input type="text" name="pTitle" value="${esc(p.title || '')}" placeholder="Festive gift boxes"></label>
-      <label class="field"><span>Text</span><textarea name="pText" rows="2" placeholder="20% off this week only.">${esc(p.text || '')}</textarea></label>
-      <div class="grid two"><label class="field"><span>Button text</span><input type="text" name="pCta" value="${esc(p.cta || 'Learn more')}"></label>
-      <label class="field"><span>Button link</span><input type="url" name="pUrl" value="${esc(p.url || '')}" placeholder="https://…"></label></div>
-      <div class="grid two"><label class="field"><span>Show from</span><input type="text" name="pStart" value="${esc(p.start || '')}" placeholder="YYYY-MM-DD (optional)"></label>
-      <label class="field"><span>Show until</span><input type="text" name="pEnd" value="${esc(p.end || '')}" placeholder="YYYY-MM-DD (optional)"></label></div>
-      <label class="field"><span>How often</span><select name="pFreq">
-        ${[['once', 'Once per person'], ['daily', 'Once a day'], ['always', 'Every time the app opens']].map(([v, n]) => `<option value="${v}" ${p.freq === v ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
-      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" id="pSave">Save and go live</button>${p.id ? `<button class="btn" id="pOff">${p.active ? 'Turn off' : 'Turn back on'}</button>` : ''}</div>
-      <p class="muted small" style="margin-bottom:0">Saving again shows the pop-up to everyone once more. It appears about 7 seconds after Tune Tune opens, after any message banner.</p>
-    </div></section>`;
+
+/* ----- promotions ----- */
+async function loadPromoDoc(app) {
+  const get = id => api('get', { type: 'store', id }).then(d => d.item ? JSON.parse(d.item.v) : null).catch(() => null);
+  let d = await get(app + '/promos'), legacy = false;
+  if (!d) { const old = await get(app + '/promo'); if (old && old.id) { d = { perOpen: 1, items: [old] }; legacy = true; } }
+  d = d && Array.isArray(d.items) ? d : { perOpen: 1, items: [] };
+  return { doc: { perOpen: Math.min(5, Math.max(1, +d.perOpen || 1)), items: d.items.filter(Boolean) }, legacy };
+}
+async function savePromoDoc(app, doc, legacy) {
+  const v = JSON.stringify(doc);
+  if (v.length > 1850000) throw new Error('Too many uploaded pictures for one app (limit about 1.8 MB). Use picture links instead of uploads.');
+  await api('save', { type: 'store', item: { k: app + '/promos', v, public: true } });
+  if (legacy) await api('delete', { type: 'store', id: app + '/promo' }).catch(() => { });
+  // pages that count views and taps
+  const tracked = doc.items.filter(p => p.track).map(p => p.id);
+  if (tracked.length) {
+    const have = new Set((await list('sites', true)).map(s => s.slug));
+    for (const id of tracked) for (const k of ['v', 'c']) { const slug = `rr${k}-${id}`; if (!have.has(slug)) await api('save', { type: 'sites', item: { slug, body: '1', ctype: 'text/plain; charset=utf-8' } }); }
+  }
+  delete S.lists.store; delete S.lists.sites;
+}
+async function engPromos(box, app) {
+  const { doc, legacy } = await loadPromoDoc(app);
+  S.promo = { app, doc, legacy };
+  const views = doc.items.reduce((s, p) => s + todayHits('page:rrv-' + p.id), 0), taps = doc.items.reduce((s, p) => s + todayHits('page:rrc-' + p.id), 0);
+  const live = doc.items.filter(p => promoStatus(p)[0] === 'Live').length;
+  box.innerHTML = `
+  <div class="chips" style="margin-top:16px"><div class="stat"><b class="num">${live}</b><span>Live now</span></div><div class="stat"><b class="num">${fmt(views)}</b><span>Views today</span></div><div class="stat"><b class="num">${fmt(taps)}</b><span>Taps today</span></div></div>
+  <div class="section-title">Promotions in ${esc(app)}</div>
+  <div class="card">${doc.items.length ? `<ul class="rows">${doc.items.map((p, i) => {
+    const [st, cls] = promoStatus(p); const img = (p.slides && p.slides[0] && p.slides[0].image) || p.image;
+    const v = todayHits('page:rrv-' + p.id), t = todayHits('page:rrc-' + p.id);
+    return `<li class="row" style="cursor:pointer" data-edit="${i}">${img ? `<img class="thumb" src="${esc(img)}" alt="">` : `<div class="thumb"></div>`}
+      <div class="grow"><div class="title">${esc(p.title || p.sponsor || 'Untitled')} <span class="badge ${cls}">${st}</span></div>
+      <div class="meta">${STYLE_NAMES[p.style || 'popup']}${p.slides && p.slides.length > 1 ? ', ' + p.slides.length + ' pictures' : ''}, ${FREQ_NAMES[p.freq || 'once'].toLowerCase()}${p.track ? `, ${v} views, ${t} taps today` : ''}</div></div>
+      <div class="acts"><button class="mini" aria-label="Preview" data-prev="${i}">${ic('eye')}</button></div></li>`;
+  }).join('')}</ul>` : `<div class="empty"><b>No promotions yet.</b><br>Add pop-ups with pictures, GIFs or a swipeable carousel, with an optional countdown.</div>`}
+    <div class="card-body" style="padding-top:10px"><button class="btn primary block" id="pNew">${ic('plus')}New promotion</button></div></div>
+  <div class="section-title">Rotation</div>
+  <div class="card"><div class="row"><div class="grow"><div class="title">Show per app open</div><div class="meta">The next ones in the list each time, so every open shows something different</div></div>
+    <select id="perOpen" style="width:auto">${[1, 2, 3, 4, 5].map(n => `<option ${doc.perOpen === n ? 'selected' : ''}>${n}</option>`).join('')}</select></div></div>
+  <p class="section-note">Promotions show right after any message, one after another as each is closed. The order follows this list; use Move up or Move down inside a promotion to change it.${legacy ? ' Your earlier single promotion is shown here and moves to the new format when you save.' : ''}</p>`;
+  $('#pNew').onclick = () => promoForm(-1);
+  box.querySelectorAll('[data-edit]').forEach(r => r.onclick = e => { if (e.target.closest('[data-prev]')) return; promoForm(+r.dataset.edit); });
+  box.querySelectorAll('[data-prev]').forEach(b => b.onclick = () => preview('promo', doc.items[+b.dataset.prev], app));
+  $('#perOpen').onchange = async e => { doc.perOpen = +e.target.value; try { await savePromoDoc(app, doc, legacy); toast('Saved'); } catch (x) { toast(x.message); } };
 }
 function shrinkImage(file) {
   return new Promise((res, rej) => {
     const fr = new FileReader();
+    fr.onerror = () => rej(new Error('That picture could not be read'));
     fr.onload = () => {
+      if (/gif/i.test(file.type)) {   // GIFs stay animated, so they are not resized
+        if (fr.result.length > 950000) return rej(new Error('That GIF is too big to upload. Put it in a GitHub repo and paste its link.'));
+        return res(fr.result);
+      }
       const im = new Image();
+      im.onerror = () => rej(new Error('That picture could not be read'));
       im.onload = () => {
         const w = Math.min(900, im.width), h = Math.round(im.height * w / im.width);
         const c = document.createElement('canvas'); c.width = w; c.height = h;
         const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); x.drawImage(im, 0, 0, w, h);
         let q = 0.82, out = c.toDataURL('image/jpeg', q);
-        while (out.length > 450000 && q > 0.4) { q -= 0.1; out = c.toDataURL('image/jpeg', q); }
+        while (out.length > 380000 && q > 0.4) { q -= 0.1; out = c.toDataURL('image/jpeg', q); }
         res(out);
       };
-      im.onerror = () => rej(new Error('That picture could not be read'));
       im.src = fr.result;
     };
-    fr.onerror = () => rej(new Error('That picture could not be read'));
     fr.readAsDataURL(file);
   });
 }
-function promoWire(p) {
-  const box = $('#promoBox'); if (!box) return;
-  let image = p && p.image || '';
-  const prev = () => { $('#pPrev').style.display = image ? '' : 'none'; $('#pImg').src = image; };
-  $('#pFile').onchange = async e => { const f = e.target.files[0]; if (!f) return; try { image = await shrinkImage(f); box.querySelector('[name=pImageUrl]').value = ''; prev(); toast('Picture ready'); } catch (x) { toast(x.message); } };
-  box.querySelector('[name=pImageUrl]').onchange = e => { const v = e.target.value.trim(); if (v) { image = v; prev(); } };
-  $('#pNoImg').onclick = () => { image = ''; box.querySelector('[name=pImageUrl]').value = ''; prev(); };
-  const dateOk = d => !d || /^\d{4}-\d{2}-\d{2}$/.test(d);
-  const store = async (data, msg) => { await api('save', { type: 'store', item: { k: PROMO_KEY, v: JSON.stringify(data), public: true } }); delete S.lists.store; toast(msg); render(); };
-  $('#pSave').onclick = async e => {
-    const d = {
-      id: 'p' + Date.now(), active: true, image: image && (/^https:\/\//.test(image) || /^data:image\//.test(image)) ? image : '',
-      sponsor: val(box, 'pSponsor'), title: val(box, 'pTitle'), text: val(box, 'pText'), cta: val(box, 'pCta') || 'Learn more',
-      url: val(box, 'pUrl'), start: val(box, 'pStart'), end: val(box, 'pEnd'), freq: val(box, 'pFreq') || 'once'
+function promoForm(idx) {
+  const { app, doc, legacy } = S.promo; const editing = idx >= 0;
+  const p = editing ? JSON.parse(JSON.stringify(doc.items[idx])) : { id: '', active: true, style: 'popup', freq: 'once', cta: 'Learn more', track: false, countdown: false };
+  let pics = (p.slides && p.slides.length ? p.slides.map(s => s.image) : p.image ? [p.image] : []).filter(Boolean);
+  let style = p.style || 'popup';
+  openSheet(`<h2>${editing ? 'Edit promotion' : 'New promotion'}</h2><p class="sub">Shown in ${esc(app)}, labelled “Sponsored”.</p>
+  <div class="seg full" role="group" id="pStyle">${Object.entries(STYLE_NAMES).map(([k, n]) => `<button type="button" aria-pressed="${style === k}" data-st="${k}">${n}</button>`).join('')}</div>
+  <label class="field"><span>Pictures — one, or several for a swipeable carousel. GIFs stay animated.</span></label>
+  <div class="slides-edit" id="pPics"></div>
+  <div class="inline" style="margin-bottom:6px"><input type="url" id="pLink" placeholder="Paste a picture link (https://…)"><button class="btn sm" type="button" id="pAddLink" style="flex:none">Add</button>
+    <label class="btn sm" style="flex:none">${ic('publish')}Upload<input type="file" id="pFile" accept="image/*" multiple hidden></label></div>
+  <p class="muted small" style="margin:0 0 16px">Links are best for big audiences: phones keep linked pictures, while uploads are sent again with every check.</p>
+  <label class="field"><span>Brand</span><input type="text" name="sponsor" value="${esc(p.sponsor || '')}" placeholder="SOIL Sweets & Savouries"></label>
+  <label class="field"><span>Title</span><input type="text" name="title" value="${esc(p.title || '')}" placeholder="Festive gift boxes"></label>
+  <label class="field"><span>Text</span><textarea name="text" rows="2" placeholder="20% off this week only.">${esc(p.text || '')}</textarea></label>
+  <div class="grid two" style="gap:0 12px"><label class="field"><span>Button text</span><input type="text" name="cta" value="${esc(p.cta || 'Learn more')}"></label>
+  <label class="field"><span>Button link</span><input type="url" name="url" value="${esc(p.url || '')}" placeholder="https://…"></label></div>
+  <div class="grid two" style="gap:0 12px"><label class="field"><span>Starts (optional)</span><input type="datetime-local" name="start" value="${esc(toLocalInput(p.start))}"></label>
+  <label class="field"><span>Ends (optional)</span><input type="datetime-local" name="end" value="${esc(toLocalInput(p.end, true))}"></label></div>
+  <label class="field"><span>How often</span><select name="freq">${Object.entries(FREQ_NAMES).map(([k, n]) => `<option value="${k}" ${(p.freq || 'once') === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+  <label class="switch"><span>Countdown to the end time<br><span class="muted small">Shows “Ends in 2d 04:10:22”, live</span></span><input type="checkbox" name="countdown" ${p.countdown ? 'checked' : ''}></label>
+  <label class="switch"><span>Count views and taps<br><span class="muted small">Uses 1 request per view and 1 per tap</span></span><input type="checkbox" name="track" ${p.track ? 'checked' : ''}></label>
+  <label class="switch"><span>Active</span><input type="checkbox" name="active" ${p.active !== false ? 'checked' : ''}></label>
+  ${editing ? `<div class="chips" style="margin:12px 0 4px"><button class="btn sm" type="button" id="pUp" ${idx === 0 ? 'disabled' : ''}>Move up</button><button class="btn sm" type="button" id="pDown" ${idx === doc.items.length - 1 ? 'disabled' : ''}>Move down</button><button class="btn sm" type="button" id="pDup">Duplicate</button><button class="btn sm danger" type="button" id="pDel">Delete</button></div>` : ''}
+  <div class="foot"><button class="btn" type="button" id="pPrev">${ic('eye')}Preview</button><button class="btn primary" type="button" id="pSave" style="flex:1">${editing ? 'Save' : 'Add promotion'}</button></div>`, sh => {
+    const paint = () => {
+      sh.querySelector('#pPics').innerHTML = pics.map((u, i) => `<div class="slide-ed"><img src="${esc(u)}" alt=""><span class="n">${i + 1}</span><button class="mini" type="button" aria-label="Remove" data-rm="${i}">${ic('x')}</button></div>`).join('') || `<div class="muted small" style="grid-column:1/-1">No picture yet — a text-only promotion works too.</div>`;
+      sh.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { pics.splice(+b.dataset.rm, 1); paint(); });
     };
-    if (!d.image && !d.title) return toast('Add a picture or a title');
-    if (d.url && !/^https:\/\//.test(d.url)) return toast('The button link must start with https://');
-    if (!dateOk(d.start) || !dateOk(d.end)) return toast('Write dates like 2026-12-31');
-    busyBtn(e.currentTarget, true);
-    try { await store(d, 'Promotion is live'); } catch (x) { toast(x.message); busyBtn(e.currentTarget, false); }
-  };
-  const off = $('#pOff');
-  if (off) off.onclick = async e => { busyBtn(e.currentTarget, true); try { await store({ ...p, active: !p.active }, p.active ? 'Promotion turned off' : 'Promotion is live again'); } catch (x) { toast(x.message); busyBtn(e.currentTarget, false); } };
+    paint();
+    sh.querySelectorAll('[data-st]').forEach(b => b.onclick = () => { style = b.dataset.st; sh.querySelectorAll('[data-st]').forEach(x => x.setAttribute('aria-pressed', x === b)); });
+    sh.querySelector('#pAddLink').onclick = () => { const u = sh.querySelector('#pLink').value.trim(); if (!/^https:\/\/\S+$/.test(u)) return toast('Picture links must start with https://'); if (pics.length >= 8) return toast('Up to 8 pictures'); pics.push(u); sh.querySelector('#pLink').value = ''; paint(); };
+    sh.querySelector('#pFile').onchange = async e => {
+      for (const f of [...e.target.files]) { if (pics.length >= 8) { toast('Up to 8 pictures'); break; } try { pics.push(await shrinkImage(f)); } catch (x) { toast(x.message); } }
+      e.target.value = ''; paint();
+    };
+    const collect = () => {
+      const d = { ...p, style, sponsor: val(sh, 'sponsor'), title: val(sh, 'title'), text: val(sh, 'text'), cta: val(sh, 'cta') || 'Learn more', url: val(sh, 'url'),
+        start: val(sh, 'start'), end: val(sh, 'end'), freq: val(sh, 'freq') || 'once', countdown: val(sh, 'countdown'), track: val(sh, 'track'), active: val(sh, 'active') };
+      d.image = pics[0] || ''; if (pics.length > 1) d.slides = pics.map(image => ({ image })); else delete d.slides;
+      return d;
+    };
+    const check = d => {
+      if (!d.image && !d.title) return 'Add a picture or a title';
+      if (d.url && !/^https:\/\//.test(d.url)) return 'The button link must start with https://';
+      if (d.countdown && !d.end) return 'The countdown needs an end time';
+      if (d.start && d.end && whenMs(d.end, true) < whenMs(d.start)) return 'The end is before the start';
+      return '';
+    };
+    sh.querySelector('#pPrev').onclick = () => { const d = collect(), err = check(d); if (err) return toast(err); preview('promo', d, app); };
+    const commit = async (fn, msg, btn) => {
+      busyBtn(btn, true);
+      try { fn(); await savePromoDoc(app, doc, legacy); S.promo.legacy = false; closeSheet(); toast(msg); render(); }
+      catch (x) { toast(x.message); busyBtn(btn, false); }
+    };
+    sh.querySelector('#pSave').onclick = e => {
+      const d = collect(), err = check(d); if (err) return toast(err);
+      const changed = !editing || JSON.stringify({ ...d, active: 0, track: 0 }) !== JSON.stringify({ ...doc.items[idx], active: 0, track: 0 });
+      const oldId = editing ? doc.items[idx].id : '';
+      if (!d.id || changed) d.id = 'p' + Date.now().toString(36);   // a changed promotion is shown to everyone again
+      commit(() => { if (editing) doc.items[idx] = d; else doc.items.push(d); }, editing ? 'Saved' : 'Promotion added', e.currentTarget);
+      if (oldId && oldId !== d.id) ['v', 'c'].forEach(k => api('delete', { type: 'sites', id: `rr${k}-${oldId}` }).catch(() => { }));
+    };
+    if (editing) {
+      sh.querySelector('#pUp').onclick = e => commit(() => { const [x] = doc.items.splice(idx, 1); doc.items.splice(idx - 1, 0, x); }, 'Moved up', e.currentTarget);
+      sh.querySelector('#pDown').onclick = e => commit(() => { const [x] = doc.items.splice(idx, 1); doc.items.splice(idx + 1, 0, x); }, 'Moved down', e.currentTarget);
+      sh.querySelector('#pDup').onclick = e => commit(() => doc.items.splice(idx + 1, 0, { ...collect(), id: 'p' + Date.now().toString(36), active: false }), 'Copy added, switched off', e.currentTarget);
+      sh.querySelector('#pDel').onclick = e => {
+        if (!confirm('Delete this promotion?')) return;
+        const gone = doc.items[idx].id;
+        commit(() => doc.items.splice(idx, 1), 'Deleted', e.currentTarget);
+        ['v', 'c'].forEach(k => api('delete', { type: 'sites', id: `rr${k}-${gone}` }).catch(() => { }));
+      };
+    }
+  });
+}
+
+/* ----- monitors ----- */
+async function engMonitors(box) {
+  const mons = await list('monitors');
+  box.innerHTML = `
+  <div class="section-title">Websites</div>
+  <div class="card">${mons.length ? `<ul class="rows">${mons.map(m => { const up = m.status >= 200 && m.status < 400; return `<li class="row"><i class="dot ${m.checked ? (up ? 'ok' : 'bad') : ''}"></i><div class="grow"><div class="title">${esc(m.name)}</div><div class="meta">${m.checked ? (up ? `Up, ${m.ms} ms` : `Down (${m.status || 'no answer'})`) + ', checked ' + ago(m.checked) : 'Not checked yet'}</div></div><div class="acts"><button class="mini" aria-label="Edit" onclick='monForm(${esc(JSON.stringify(m))})'>${ic('edit')}</button><button class="mini danger" aria-label="Delete" onclick="del('monitors',${m.id},'${esc(m.name)}')">${ic('trash')}</button></div></li>`; }).join('')}</ul>`
+    : `<div class="empty"><b>No monitors yet.</b><br>Add your sites and apps to get a notification when one goes down or comes back.</div>`}
+    <div class="card-body" style="padding-top:10px;display:flex;gap:8px"><button class="btn" id="checkNow" style="flex:1">${ic('refresh')}Check now</button><button class="btn primary" onclick="monForm()" style="flex:1">${ic('plus')}Add</button></div></div>
+  <p class="section-note">Automatic checks every 30 minutes need the cron trigger on the Worker. Without it, use Check now.</p>`;
+  $('#checkNow').onclick = async e => { busyBtn(e.currentTarget, true); try { S.lists.monitors = (await api('check')).items; toast('Checked'); render(); } catch (x) { toast(x.message); busyBtn(e.currentTarget, false); } };
 }
 function monForm(m) {
   m = m || { name: '', url: '' };
@@ -710,6 +880,35 @@ function monForm(m) {
   });
 }
 
+/* ----- your apps (install line + request estimate) ----- */
+function installLine(a) {
+  const b = base();
+  return `<script src="relay-notice.js" data-app="${a.id}" data-accent="${a.accent || '#0a84ff'}"${+a.delay !== 300 ? ` data-delay="${+a.delay}"` : ''}${+a.every !== 60 ? ` data-every="${+a.every}"` : ''}${b && b !== DEFAULT_SERVER ? ` data-servers="${b}"` : ''} defer><\/script>`;
+}
+function appForm(i) {
+  const apps = appList().map(a => ({ ...a })); const editing = i != null;
+  const a = editing ? { delay: 300, every: 60, ...apps[i] } : { id: '', accent: '#0a84ff', delay: 300, every: 60 };
+  openSheet(`<h2>${editing ? 'Edit app' : 'Add app'}</h2><p class="sub">The name must match data-app in that app's script line.</p>
+  <label class="field"><span>Name</span><input type="text" name="id" value="${esc(a.id)}" placeholder="shelfshelf" autocapitalize="off"></label>
+  <label class="field"><span>Button colour</span><span class="inline"><input type="color" name="accent" value="${esc(a.accent || '#0a84ff')}"><span class="muted small">Matches the app's brand</span></span></label>
+  <div class="grid two" style="gap:0 12px"><label class="field"><span>Show after (ms)</span><input type="number" name="delay" min="0" max="10000" value="${+a.delay}"></label>
+  <label class="field"><span>Check every (minutes)</span><input type="number" name="every" min="5" max="1440" value="${+a.every}"></label></div>
+  <div class="foot">${editing ? `<button class="btn danger" type="button" id="aDel" style="margin-right:auto">Remove</button>` : ''}<button class="btn ghost" onclick="closeSheet()">Cancel</button><button class="btn primary" id="go">Save</button></div>`, sh => {
+    sh.querySelector('#go').onclick = () => {
+      const id = val(sh, 'id').toLowerCase().replace(/[^a-z0-9_-]/g, ''); if (!id) return toast('Add a name');
+      if (apps.some((x, j) => x.id === id && j !== i)) return toast('That app is already listed');
+      const next = { id, accent: val(sh, 'accent'), delay: Math.max(0, +val(sh, 'delay') || 0), every: Math.max(5, +val(sh, 'every') || 60) };
+      if (editing) apps[i] = next; else apps.push(next);
+      LS.set('apps', apps); closeSheet(); toast('Saved'); render();
+    };
+    const d = sh.querySelector('#aDel'); if (d) d.onclick = () => { apps.splice(i, 1); LS.set('apps', apps.length ? apps : DEFAULT_APPS); closeSheet(); render(); };
+  });
+}
+function estimate(users, opens, every, views) {
+  const checks = Math.max(opens > 0 ? 1 : 0, Math.min(opens, Math.ceil(16 * 60 / Math.max(5, every))));
+  return Math.round(users * (checks * 2 + views));
+}
+
 /* ---------- settings ---------- */
 async function vSettings(el) {
   const t = LS.get('theme', 'auto');
@@ -722,9 +921,21 @@ async function vSettings(el) {
       <button class="btn sm" id="importAll">${ic('publish')}Restore backup</button>
     </div>
   </section>
+  <div class="section-title">Your apps</div>
+  <div class="card"><ul class="rows">${appList().map((a, i) => `<li class="row"><i class="dot" style="background:${esc(a.accent || '#0a84ff')}"></i><div class="grow"><div class="title">${esc(a.id)}</div><div class="meta">${esc(installLine({ delay: 300, every: 60, ...a }))}</div></div><div class="acts"><button class="mini" aria-label="Copy script line" data-cp="${i}">${ic('copy')}</button><button class="mini" aria-label="Edit" onclick="appForm(${i})">${ic('edit')}</button></div></li>`).join('')}</ul>
+    <div class="card-body" style="padding-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" onclick="appForm()">${ic('plus')}Add app</button><a class="btn sm" href="relay-notice.js" download>${ic('publish')}Download relay-notice.js</a></div></div>
+  <p class="section-note">Put relay-notice.js next to the app's index.html, then paste its line just before &lt;/body&gt;. Works for any website, PWA or browser extension page.</p>
+  <div class="section-title">Request calculator</div>
+  <div class="card"><div class="card-body" id="calc" style="padding-top:14px">
+    <div class="grid two" style="gap:0 12px">
+      <label class="field"><span>Daily users, all apps on this server</span><input type="number" name="cu" value="5000" min="0"></label>
+      <label class="field"><span>App opens per user per day</span><input type="number" name="co" value="4" min="0"></label>
+      <label class="field"><span>Check every (minutes)</span><input type="number" name="ce" value="60" min="5"></label>
+      <label class="field"><span>Counted promotion views per user per day</span><input type="number" name="cv" value="0" min="0"></label>
+    </div><div class="chips" id="calcOut"></div></div></div>
   ${cur() ? `<section class="card" style="margin-top:14px"><div class="card-head"><h2>${esc(cur().name)} settings</h2></div><div class="card-body" id="srvSet"><div class="muted">Loading…</div></div></section>` : ''}
   <section class="card" style="margin-top:14px"><div class="card-head"><h2>Appearance</h2></div><div class="card-body">
-    <div class="seg" role="group">${[['auto', 'Match device'], ['light', 'Light'], ['dark', 'Dark']].map(([k, n]) => `<button aria-pressed="${t === k}" onclick="theme('${k}');render()">${n}</button>`).join('')}</div>
+    <div class="seg" role="group">${[['auto', 'Automatic'], ['light', 'Light'], ['dark', 'Dark'], ['stealth', 'Stealth']].map(([k, n]) => `<button aria-pressed="${t === k}" onclick="theme('${k}');render()">${n}</button>`).join('')}</div>
   </div></section>`;
   $('#exportUrls').onclick = () => copy(JSON.stringify(S.servers.map(s => ({ name: s.name, url: base(s) })), null, 2), 'Addresses copied, without keys');
   $('#exportAll').onclick = () => { if (confirm('This copies your admin keys too. Only paste it somewhere private. Continue?')) copy(JSON.stringify(S.servers), 'Backup copied — keep it private'); };
@@ -733,6 +944,14 @@ async function vSettings(el) {
     try { const a = JSON.parse(t); if (!Array.isArray(a)) throw 0; let n = 0; a.forEach(s => { if (s.url && s.key && !S.servers.some(x => base(x) === base(s))) { S.servers.push({ name: s.name || s.url, url: s.url, key: s.key }); n++; } }); saveServers(); toast(n + ' servers added'); render(); }
     catch { toast('That backup could not be read'); }
   };
+  el.querySelectorAll('[data-cp]').forEach(b => b.onclick = () => copy(installLine({ delay: 300, every: 60, ...appList()[+b.dataset.cp] }), 'Script line copied'));
+  const calc = $('#calc');
+  const runCalc = () => {
+    const r = estimate(+val(calc, 'cu') || 0, +val(calc, 'co') || 0, +val(calc, 'ce') || 60, +val(calc, 'cv') || 0);
+    const pct = r / 1000, acc = Math.max(1, Math.ceil(r / 100000));
+    $('#calcOut').innerHTML = `<div class="stat"><b class="num">${fmt(r)}</b><span>requests a day</span></div><div class="stat"><b class="num" style="color:${pct > 90 ? 'var(--bad)' : pct > 70 ? 'var(--warn)' : 'var(--ok)'}">${pct < 1 ? pct.toFixed(1) : Math.round(pct)}%</b><span>of one free account</span></div><div class="stat"><b class="num">${acc}</b><span>account${acc > 1 ? 's' : ''} needed</span></div>`;
+  };
+  calc.addEventListener('input', runCalc); runCalc();
   if (!cur()) return;
   let set; try { set = await settings(true); } catch (e) { $('#srvSet').innerHTML = `<div class="muted">${esc(e.message)}</div>`; return; }
   $('#srvSet').innerHTML = `
@@ -819,5 +1038,6 @@ paintNav(); paintTop(); render(); refresh();
 setInterval(() => { if (document.visibilityState === 'visible' && route() === 'overview' && cur()) refresh(); }, 60000);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && cur()) refresh(); });
 </script>
+<script src="relay-notice.js" data-app="relayrelay-preview" data-preview="on" defer></script>
 </body>
 </html>
